@@ -1,0 +1,97 @@
+/* Root Container */
+.root-pane {
+    -fx-background-color: #F3F6FB;
+}
+
+/* Left Branding Panel */
+.left-panel {
+    -fx-background-color: #183B66;
+}
+
+.brand-title {
+    -fx-text-fill: white;
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+}
+
+.brand-subtitle {
+    -fx-text-fill: #DCE8F7;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.brand-tagline {
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+}
+
+/* Right Login Form Panel */
+.right-panel {
+    -fx-background-color: white;
+}
+
+.welcome-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #183B66;
+}
+
+.welcome-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #777777;
+}
+
+.field-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #333333;
+}
+
+.input-field {
+    -fx-background-color: #F9FAFB;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 0 12 0 12;
+}
+
+.input-field:focused {
+    -fx-border-color: #2563EB;
+    -fx-background-color: white;
+}
+
+.error-label {
+    -fx-text-fill: #DC2626;
+    -fx-font-size: 12px;
+}
+
+/* Buttons */
+.btn-login {
+    -fx-background-color: #2563EB;
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.btn-login:hover {
+    -fx-background-color: #1D4ED8;
+}
+
+.btn-clear {
+    -fx-background-color: #E5E7EB;
+    -fx-text-fill: #333333;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.btn-clear:hover {
+    -fx-background-color: #D1D5DB;
+}
+
+/* Footer */
+.footer-label {
+    -fx-text-fill: #999999;
+    -fx-font-size: 11px;
+}
