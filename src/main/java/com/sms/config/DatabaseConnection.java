@@ -20,26 +20,12 @@ public class DatabaseConnection {
             dotenv.get("DB_PASSWORD");
 
     // Database Connection
-    public static Connection getConnection() {
+    public static Connection getConnection() throws SQLException {
 
-        Connection conn = null;
-
-        try {
-            conn = DriverManager.getConnection(
-                    URL,
-                    USER,
-                    PASSWORD
-            );
-
-            System.out.println("Database connected successfully!");
-
-        } catch (SQLException e) {
-
-            System.out.println("Database connection failed!");
-            System.out.println("Error: " + e.getMessage());
-
-        }
-
-        return conn;
+        return DriverManager.getConnection(
+            URL,
+            USER,
+            PASSWORD
+        );
     }
 }
