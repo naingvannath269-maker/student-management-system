@@ -1,0 +1,17 @@
+# Maven build output (contains OS-specific JavaFX native jars)
+target/
+
+# Eclipse IDE metadata (regenerate per OS via Maven Import)
+.classpath
+.project
+.settings/
+bin/
+
+# macOS & Windows OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local environment/DB secrets
+.env
+config.properties
