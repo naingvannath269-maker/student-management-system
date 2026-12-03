@@ -1,0 +1,159 @@
+.student-root {
+    -fx-background-color: #F4F6FA;
+    -fx-font-family: "Arial";
+}
+
+/* HEADER */
+
+.header {
+    -fx-background-color: #172B4D;
+    -fx-padding: 20 30 20 30;
+}
+
+.header-title {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.header-subtitle {
+    -fx-text-fill: #DCE6F5;
+    -fx-font-size: 14px;
+}
+
+/* MAIN CONTENT */
+
+.main-content {
+    -fx-padding: 25 30 25 30;
+}
+
+.page-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172B4D;
+}
+
+/* STUDENT INFORMATION */
+
+.info-card {
+    -fx-background-color: white;
+    -fx-padding: 20px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: #E5E7EB;
+}
+
+.info-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748B;
+}
+
+.info-value {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172B4D;
+}
+
+/* FILTER */
+
+.filter-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: #475569;
+}
+
+.filter-combo {
+    -fx-background-color: white;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+}
+
+/* BUTTON */
+
+.primary-button {
+    -fx-background-color: #2563EB;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 18 10 18;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #1D4ED8;
+}
+
+/* SECTION TITLE */
+
+.section-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172B4D;
+}
+
+/* SCORES TABLE */
+
+.scores-table {
+    -fx-background-color: white;
+    -fx-border-color: #E5E7EB;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.scores-table .column-header-background {
+    -fx-background-color: #EAF0F8;
+}
+
+.scores-table .column-header {
+    -fx-background-color: transparent;
+    -fx-size: 40px;
+}
+
+.scores-table .column-header .label {
+    -fx-text-fill: #172B4D;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.scores-table .table-cell {
+    -fx-padding: 10px;
+    -fx-font-size: 12px;
+    -fx-text-fill: #334155;
+    -fx-border-color: transparent transparent #E5E7EB transparent;
+}
+
+.scores-table .table-row-cell:filled:selected {
+    -fx-background-color: #DBEAFE;
+}
+
+.scores-table .table-row-cell:filled:hover {
+    -fx-background-color: #F1F5F9;
+}
+
+/* SEMESTER RESULT */
+
+.result-card {
+    -fx-background-color: white;
+    -fx-padding: 20px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: #E5E7EB;
+}
+
+.result-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748B;
+}
+
+.result-value {
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2563EB;
+}
+
+.promotion-value {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #16A34A;
+}

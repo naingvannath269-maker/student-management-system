@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.sms.controller.StudentController"
+            prefWidth="1200"
+            prefHeight="750"
+            styleClass="student-root">
+
+    <stylesheets>
+        <URL value="@../css/student.css"/>
+    </stylesheets>
+
+    <!-- HEADER -->
+    <top>
+        <HBox alignment="CENTER_LEFT"
+              spacing="15"
+              styleClass="header">
+
+            <Label text="STUDENT MANAGEMENT SYSTEM"
+                   styleClass="header-title"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Label text="STUDENT PORTAL"
+                   styleClass="header-subtitle"/>
+        </HBox>
+    </top>
+
+    <!-- MAIN CONTENT -->
+    <center>
+        <VBox spacing="20" styleClass="main-content">
+
+            <Label text="My Dashboard"
+                   styleClass="page-title"/>
+
+            <!-- STUDENT INFORMATION -->
+            <GridPane hgap="15"
+                      vgap="15"
+                      styleClass="info-card">
+
+                <columnConstraints>
+                    <ColumnConstraints minWidth="110"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                    <ColumnConstraints minWidth="110"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+
+                <Label text="Student ID:"
+                       styleClass="info-label"
+                       GridPane.columnIndex="0"
+                       GridPane.rowIndex="0"/>
+
+                <Label fx:id="lblStudentId"
+                       text="-"
+                       styleClass="info-value"
+                       GridPane.columnIndex="1"
+                       GridPane.rowIndex="0"/>
+
+                <Label text="Full Name:"
+                       styleClass="info-label"
+                       GridPane.columnIndex="2"
+                       GridPane.rowIndex="0"/>
+
+                <Label fx:id="lblFullName"
+                       text="-"
+                       styleClass="info-value"
+                       GridPane.columnIndex="3"
+                       GridPane.rowIndex="0"/>
+
+                <Label text="Major:"
+                       styleClass="info-label"
+                       GridPane.columnIndex="0"
+                       GridPane.rowIndex="1"/>
+
+                <Label fx:id="lblMajor"
+                       text="-"
+                       styleClass="info-value"
+                       GridPane.columnIndex="1"
+                       GridPane.rowIndex="1"/>
+
+                <Label text="Academic Year:"
+                       styleClass="info-label"
+                       GridPane.columnIndex="2"
+                       GridPane.rowIndex="1"/>
+
+                <Label fx:id="lblYear"
+                       text="-"
+                       styleClass="info-value"
+                       GridPane.columnIndex="3"
+                       GridPane.rowIndex="1"/>
+
+                <Label text="Semester:"
+                       styleClass="info-label"
+                       GridPane.columnIndex="0"
+                       GridPane.rowIndex="2"/>
+
+                <Label fx:id="lblSemester"
+                       text="-"
+                       styleClass="info-value"
+                       GridPane.columnIndex="1"
+                       GridPane.rowIndex="2"/>
+
+            </GridPane>
+
+            <!-- FILTER -->
+            <HBox alignment="CENTER_LEFT"
+                  spacing="12">
+
+                <Label text="Academic Year:"
+                       styleClass="filter-label"/>
+
+                <ComboBox fx:id="cmbYear"
+                          prefWidth="120"
+                          promptText="Select year"
+                          styleClass="filter-combo"/>
+
+                <Label text="Semester:"
+                       styleClass="filter-label"/>
+
+                <ComboBox fx:id="cmbSemester"
+                          prefWidth="140"
+                          promptText="Select semester"
+                          styleClass="filter-combo"/>
+
+                <Button text="View Scores"
+                        onAction="#handleRefresh"
+                        styleClass="primary-button"/>
+            </HBox>
+
+            <!-- SCORES -->
+            <Label text="My Academic Scores"
+                   styleClass="section-title"/>
+
+            <TableView fx:id="tblScores"
+                       prefHeight="300"
+                       columnResizePolicy="CONSTRAINED_RESIZE_POLICY"
+                       styleClass="scores-table">
+
+                <columns>
+
+                    <TableColumn fx:id="colSubject"
+                                 text="Subject"
+                                 prefWidth="150"/>
+
+                    <TableColumn fx:id="colCredits"
+                                 text="Credits"
+                                 prefWidth="65"/>
+
+                    <TableColumn fx:id="colAttendance"
+                                 text="Attendance"
+                                 prefWidth="90"/>
+
+                    <TableColumn fx:id="colQuiz"
+                                 text="Quiz"
+                                 prefWidth="65"/>
+
+                    <TableColumn fx:id="colAssignment"
+                                 text="Assignment"
+                                 prefWidth="90"/>
+
+                    <TableColumn fx:id="colFinalExam"
+                                 text="Final Exam"
+                                 prefWidth="90"/>
+
+                    <TableColumn fx:id="colTotal"
+                                 text="Total"
+                                 prefWidth="65"/>
+
+                    <TableColumn fx:id="colGrade"
+                                 text="Grade"
+                                 prefWidth="65"/>
+
+                    <TableColumn fx:id="colResult"
+                                 text="Result"
+                                 prefWidth="80"/>
+
+                </columns>
+            </TableView>
+
+            <!-- SEMESTER RESULT -->
+            <Label text="My Semester Result"
+                   styleClass="section-title"/>
+
+            <HBox spacing="25"
+                  styleClass="result-card">
+
+                <VBox spacing="8">
+                    <Label text="Semester Average"
+                           styleClass="result-label"/>
+
+                    <Label fx:id="lblAverage"
+                           text="0.00"
+                           styleClass="result-value"/>
+                </VBox>
+
+                <VBox spacing="8">
+                    <Label text="GPA"
+                           styleClass="result-label"/>
+
+                    <Label fx:id="lblGpa"
+                           text="0.00"
+                           styleClass="result-value"/>
+                </VBox>
+
+                <VBox spacing="8">
+                    <Label text="Promotion Status"
+                           styleClass="result-label"/>
+
+                    <Label fx:id="lblPromotion"
+                           text="-"
+                           styleClass="promotion-value"/>
+                </VBox>
+
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>
