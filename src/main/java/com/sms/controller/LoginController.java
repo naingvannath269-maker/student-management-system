@@ -1,7 +1,8 @@
-
 package com.sms.controller;
 
+import com.sms.dao.StudentDAO;
 import com.sms.dao.UserDAO;
+import com.sms.model.Student;
 import com.sms.model.User;
 
 import javafx.fxml.FXML;
@@ -28,6 +29,7 @@ public class LoginController {
     private Label lblMessage;
 
     private final UserDAO userDAO = new UserDAO();
+    private final StudentDAO studentDAO = new StudentDAO();
 
     @FXML
     private void handleLogin() {
@@ -65,7 +67,7 @@ public class LoginController {
                     break;
 
                 case "student":
-                    openDashboard("/view/student.fxml", "Student Dashboard");
+                    openStudentDashboard(user);
                     break;
 
                 default:
@@ -84,6 +86,7 @@ public class LoginController {
         }
     }
 
+    /** Admin / teacher screens (no data needs to be passed in yet). */
     private void openDashboard(String fxmlPath, String title)
             throws IOException {
 
@@ -92,7 +95,32 @@ public class LoginController {
         );
 
         Parent root = loader.load();
+        showScene(root, title);
+    }
 
+    /** Student screen: load the student's profile and hand it to StudentController. */
+    private void openStudentDashboard(User user) throws IOException {
+
+        Student student = studentDAO.findByUserId(user.getUserId());
+
+        if (student == null) {
+            lblMessage.setText("No student profile is linked to this account!");
+            return;
+        }
+
+        FXMLLoader loader = new FXMLLoader(
+            getClass().getResource("/view/student.fxml")
+        );
+
+        Parent root = loader.load();
+
+        StudentController controller = loader.getController();
+        controller.setStudent(student);   // fills name, ID and the score table
+
+        showScene(root, "Student Dashboard");
+    }
+
+    private void showScene(Parent root, String title) {
         Stage stage = (Stage) txtUsername.getScene().getWindow();
 
         stage.setScene(new Scene(root));
