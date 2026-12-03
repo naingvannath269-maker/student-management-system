@@ -85,6 +85,45 @@ CREATE TABLE semester_results (
     UNIQUE (student_id, year, semester)
 );
 
--- Seed Default Admin & Sample Data
-INSERT INTO users (username, password_hash, role) VALUES ('admin', 'admin123', 'admin');
-INSERT INTO majors (major_name) VALUES ('Computer Science'), ('Information Technology');
+
+-- ============================================================================
+-- SAMPLE SEED DATA (Matches your exact schema)
+-- ============================================================================
+
+-- 1. USERS (admin already exists as user_id = 1; adding 2 teachers & 2 students)
+INSERT INTO users (username, password_hash, role) VALUES 
+('ms_nita', '1111', 'teacher'),      -- user_id = 2
+('mr_nath', '2222', 'teacher'),      -- user_id = 3
+('S001', 'student123', 'student'),    -- user_id = 4
+('S002', 'student123', 'student');    -- user_id = 5
+
+-- 2. TEACHERS
+INSERT INTO teachers (user_id, full_name, phone, email) VALUES 
+(2, 'Mr. Keo Visal', '012345678', 'visal@university.edu.kh'),     -- teacher_id = 1
+(3, 'Ms. Chan Bopha', '017888999', 'bopha@university.edu.kh');   -- teacher_id = 2
+
+-- 3. STUDENTS (major_id 1 = Computer Science, 2 = Information Technology)
+INSERT INTO students (student_id, user_id, major_id, full_name, date_of_birth, gender, phone, email, current_year, current_semester) VALUES 
+('S001', 4, 1, 'Sok Dara', '2005-05-12', 'Male', '098765432', 'dara@student.edu.kh', 1, 1),
+('S002', 5, 2, 'Lim Leakhena', '2005-09-20', 'Female', '096112233', 'leakhena@student.edu.kh', 1, 1);
+
+-- 4. SUBJECTS
+INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES 
+(1, 'Java Programming', 4, 1, 1),      -- subject_id = 1
+(1, 'Database Systems', 3, 1, 1),      -- subject_id = 2
+(2, 'Web Development', 3, 1, 1);       -- subject_id = 3
+
+-- 5. TEACHER_SUBJECTS (Assign subjects to teachers)
+INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES 
+(1, 1),
+(2, 2),
+(2, 3);
+
+-- 6. SCORES (Sample 4-part weighted grades for S001)
+INSERT INTO scores (student_id, subject_id, teacher_id, year, semester, attendance, quiz, assignment, final_exam, total_score, letter_grade, result) VALUES 
+('S001', 1, 1, 1, 1, 90, 85, 88, 86, 86.75, 'A', 'PASS'),
+('S001', 2, 2, 1, 1, 85, 80, 82, 84, 83.00, 'B+', 'PASS');
+
+-- 7. SEMESTER_RESULTS
+INSERT INTO semester_results (student_id, year, semester, semester_avg, gpa, promotion_status) VALUES 
+('S001', 1, 1, 84.88, 3.50, 'IN_PROGRESS');
