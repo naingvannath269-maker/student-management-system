@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scence.control.*?>
+<?import javafx.scence.layout.*?>
+
+<BorderPane xmlns="http://javafx.com" xmlns:fx="http://java.com"
+			fx:controller="com.sms.controller.TeacherController"
+			stylesheets="@../css/teacher.css" styleClass="root-pane">
+			
+	<!--Sidebar-->
+	
+	<left>
+		<VBox styleClass="sidebar" prefWidth="220" spacing="4">
+			<padding><Insets top="24" right="16" bottom="24" left="16"/></padding>
+			<Label text="Academic Portal" styleClass="brand"/>
+		<?VBox>
+	</left>
+			
+</BorderPane>
