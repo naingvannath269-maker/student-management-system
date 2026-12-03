@@ -99,28 +99,35 @@
     -fx-border-color: #E5E7EB;
     -fx-border-radius: 8px;
     -fx-background-radius: 8px;
+    -fx-fixed-cell-size: 42px; /* Sets uniform height for all rows */
 }
 
 .scores-table .column-header-background {
     -fx-background-color: #EAF0F8;
+    -fx-background-radius: 8px 8px 0 0;
 }
 
 .scores-table .column-header {
     -fx-background-color: transparent;
-    -fx-size: 40px;
+    -fx-size: 42px; /* Matches header height to row height */
+    -fx-border-color: transparent #E5E7EB #CBD5E1 transparent;
 }
 
 .scores-table .column-header .label {
     -fx-text-fill: #172B4D;
-    -fx-font-size: 12px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 0 0 12px;
 }
 
-.scores-table .table-cell {
-    -fx-padding: 10px;
-    -fx-font-size: 12px;
-    -fx-text-fill: #334155;
+.scores-table .table-row-cell {
+    -fx-background-color: white;
     -fx-border-color: transparent transparent #E5E7EB transparent;
+}
+
+.scores-table .table-row-cell:odd {
+    -fx-background-color: #F8FAFC;
 }
 
 .scores-table .table-row-cell:filled:selected {
@@ -130,6 +137,15 @@
 .scores-table .table-row-cell:filled:hover {
     -fx-background-color: #F1F5F9;
 }
+
+.scores-table .table-cell {
+    -fx-padding: 0 12px 0 12px; /* Horizontal padding only so fixed-cell-size isn't clipped */
+    -fx-alignment: CENTER_LEFT;
+    -fx-font-size: 13px;
+    -fx-text-fill: #334155;
+    -fx-border-color: transparent #F1F5F9 transparent transparent;
+}
+
 
 /* SEMESTER RESULT */
 

@@ -67,14 +67,18 @@
                     <Insets top="16" right="20" bottom="16" left="20"/>
                 </padding>
                 <Label text="Academic Scores" styleClass="section-title"/>
-                <TableView fx:id="scoreTable" VBox.vgrow="ALWAYS" styleClass="score-table">
-                    <columns>
-                        <TableColumn fx:id="subjectColumn" text="Subject" prefWidth="260"/>
-                        <TableColumn fx:id="scoreColumn" text="Score" prefWidth="140"/>
-                        <TableColumn fx:id="gradeColumn" text="Grade" prefWidth="140"/>
-                        <TableColumn fx:id="remarksColumn" text="Remarks" prefWidth="300"/>
-                    </columns>
-                </TableView>
+                <TableView fx:id="scoreTable" VBox.vgrow="ALWAYS" styleClass="scores-table">
+				    <columnResizePolicy>
+				        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+				    </columnResizePolicy>
+				    <columns>
+				        <TableColumn fx:id="subjectColumn" text="Subject" prefWidth="350"/>
+				        <TableColumn fx:id="scoreColumn" text="Score" prefWidth="150"/>
+				        <TableColumn fx:id="gradeColumn" text="Grade" prefWidth="150"/>
+				        <TableColumn fx:id="remarksColumn" text="Remarks" prefWidth="350"/>
+				    </columns>
+				</TableView>
+
             </VBox>
         </VBox>
     </center>
