@@ -15,3 +15,6 @@ Desktop.ini
 # Local environment/DB secrets
 .env
 config.properties
+
+# Local Study Notes & Tutorials ( EnEn )
+Local/

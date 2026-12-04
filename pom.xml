@@ -92,7 +92,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.sms.application.Main</mainClass>
+                <mainClass>com.sms.application.Launcher</mainClass>
                 </configuration>
             </plugin>
 

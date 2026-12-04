@@ -1,16 +1,166 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 
-<VBox alignment="CENTER" spacing="20"
-      xmlns:fx="http://javafx.com/fxml"
-      style="-fx-background-color: #F3F6FB;">
-
-    <Label text="ADMIN DASHBOARD"
-           style="-fx-font-size: 28px;
-                  -fx-font-weight: bold;"/>
-
-    <Label text="Welcome, Administrator!"/>
-
-</VBox>
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.sms.controller.AdminController" prefWidth="1180" prefHeight="780"
+            minWidth="1000" minHeight="680" stylesheets="@../css/admin.css" styleClass="admin-root">
+    <top>
+        <VBox spacing="18" styleClass="header">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="ADMINISTRATION" styleClass="eyebrow"/>
+                    <Label text="Student Management" styleClass="page-title"/>
+                </VBox>
+                <Button text="Refresh" onAction="#handleRefresh" styleClass="secondary-button"/>
+                <Button fx:id="logoutButton" text="Log out" onAction="#handleLogout" styleClass="secondary-button"/>
+            </HBox>
+            <HBox spacing="14">
+                <VBox styleClass="metric-card" HBox.hgrow="ALWAYS" spacing="5">
+                    <Label text="STUDENTS" styleClass="metric-caption"/>
+                    <Label fx:id="studentCountLabel" text="0" styleClass="metric-value"/>
+                </VBox>
+                <VBox styleClass="metric-card" HBox.hgrow="ALWAYS" spacing="5">
+                    <Label text="TEACHERS" styleClass="metric-caption"/>
+                    <Label fx:id="teacherCountLabel" text="0" styleClass="metric-value"/>
+                </VBox>
+                <VBox styleClass="metric-card" HBox.hgrow="ALWAYS" spacing="5">
+                    <Label text="MAJORS" styleClass="metric-caption"/>
+                    <Label fx:id="majorCountLabel" text="0" styleClass="metric-value"/>
+                </VBox>
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <TabPane styleClass="management-tabs" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <Tab text="Students">
+                    <BorderPane styleClass="tab-content">
+                        <top>
+                            <VBox spacing="10" styleClass="form-panel">
+                                <Label text="Student account and profile" styleClass="section-title"/>
+                                <GridPane hgap="12" vgap="8">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="16"/><ColumnConstraints percentWidth="34"/>
+                                        <ColumnConstraints percentWidth="16"/><ColumnConstraints percentWidth="34"/>
+                                    </columnConstraints>
+                                    <Label text="Student ID *" GridPane.rowIndex="0" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <TextField fx:id="studentIdField" promptText="e.g. S003" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                                    <Label text="Login username *" GridPane.rowIndex="0" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <TextField fx:id="studentUsernameField" promptText="Unique username" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+                                    <Label text="Temporary password *" GridPane.rowIndex="1" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <PasswordField fx:id="studentPasswordField" promptText="Required for new account" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                                    <Label text="Full name *" GridPane.rowIndex="1" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <TextField fx:id="studentNameField" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+                                    <Label text="Major *" GridPane.rowIndex="2" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <ComboBox fx:id="studentMajorCombo" promptText="Select major" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                                    <Label text="Date of birth" GridPane.rowIndex="2" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <DatePicker fx:id="studentDobPicker" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="3"/>
+                                    <Label text="Gender" GridPane.rowIndex="3" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <ComboBox fx:id="studentGenderCombo" promptText="Select" maxWidth="Infinity" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                                    <Label text="Phone" GridPane.rowIndex="3" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <TextField fx:id="studentPhoneField" GridPane.rowIndex="3" GridPane.columnIndex="3"/>
+                                    <Label text="Email" GridPane.rowIndex="4" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <TextField fx:id="studentEmailField" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                                    <Label text="Year / semester *" GridPane.rowIndex="4" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <HBox spacing="8" GridPane.rowIndex="4" GridPane.columnIndex="3">
+                                        <TextField fx:id="studentYearField" text="1" promptText="Year" HBox.hgrow="ALWAYS"/>
+                                        <TextField fx:id="studentSemesterField" text="1" promptText="Semester" HBox.hgrow="ALWAYS"/>
+                                    </HBox>
+                                </GridPane>
+                                <HBox spacing="8">
+                                    <Button text="Add student" onAction="#handleAddStudent" styleClass="primary-button"/>
+                                    <Button text="Save changes" onAction="#handleUpdateStudent" styleClass="primary-button"/>
+                                    <Button text="Delete selected" onAction="#handleDeleteStudent" styleClass="danger-button"/>
+                                    <Button text="Clear" onAction="#handleClearStudent" styleClass="secondary-button"/>
+                                    <Label text="Select a row to edit. Leave password blank to keep it." styleClass="hint" HBox.hgrow="ALWAYS"/>
+                                </HBox>
+                            </VBox>
+                        </top>
+                        <center>
+                            <TableView fx:id="studentTable" styleClass="data-table">
+                                <placeholder><Label text="No student records found."/></placeholder>
+                                <columns>
+                                    <TableColumn fx:id="studentIdColumn" text="Student ID" prefWidth="110"/>
+                                    <TableColumn fx:id="studentNameColumn" text="Full name" prefWidth="220"/>
+                                    <TableColumn fx:id="studentMajorColumn" text="Major" prefWidth="220"/>
+                                    <TableColumn fx:id="studentYearColumn" text="Year" prefWidth="80"/>
+                                    <TableColumn fx:id="studentSemesterColumn" text="Semester" prefWidth="100"/>
+                                </columns>
+                            </TableView>
+                        </center>
+                    </BorderPane>
+                </Tab>
+                <Tab text="Teachers">
+                    <BorderPane styleClass="tab-content">
+                        <top>
+                            <VBox spacing="10" styleClass="form-panel">
+                                <Label text="Teacher account and profile" styleClass="section-title"/>
+                                <GridPane hgap="12" vgap="8">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="17"/><ColumnConstraints percentWidth="33"/>
+                                        <ColumnConstraints percentWidth="17"/><ColumnConstraints percentWidth="33"/>
+                                    </columnConstraints>
+                                    <Label text="Username *" GridPane.rowIndex="0" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <TextField fx:id="teacherUsernameField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                                    <Label text="Temporary password *" GridPane.rowIndex="0" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <PasswordField fx:id="teacherPasswordField" promptText="Required for new account" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+                                    <Label text="Full name *" GridPane.rowIndex="1" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <TextField fx:id="teacherNameField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                                    <Label text="Phone" GridPane.rowIndex="1" GridPane.columnIndex="2" styleClass="field-label"/>
+                                    <TextField fx:id="teacherPhoneField" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+                                    <Label text="Email" GridPane.rowIndex="2" GridPane.columnIndex="0" styleClass="field-label"/>
+                                    <TextField fx:id="teacherEmailField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                                </GridPane>
+                                <HBox spacing="8">
+                                    <Button text="Add teacher" onAction="#handleAddTeacher" styleClass="primary-button"/>
+                                    <Button text="Save changes" onAction="#handleUpdateTeacher" styleClass="primary-button"/>
+                                    <Button text="Delete selected" onAction="#handleDeleteTeacher" styleClass="danger-button"/>
+                                    <Button text="Clear" onAction="#handleClearTeacher" styleClass="secondary-button"/>
+                                    <Label text="Leave password blank to keep it." styleClass="hint"/>
+                                </HBox>
+                            </VBox>
+                        </top>
+                        <center>
+                            <TableView fx:id="teacherTable" styleClass="data-table">
+                                <placeholder><Label text="No teacher records found."/></placeholder>
+                                <columns>
+                                    <TableColumn fx:id="teacherUsernameColumn" text="Username" prefWidth="180"/>
+                                    <TableColumn fx:id="teacherNameColumn" text="Full name" prefWidth="260"/>
+                                    <TableColumn fx:id="teacherPhoneColumn" text="Phone" prefWidth="160"/>
+                                    <TableColumn fx:id="teacherEmailColumn" text="Email" prefWidth="260"/>
+                                </columns>
+                            </TableView>
+                        </center>
+                    </BorderPane>
+                </Tab>
+                <Tab text="Majors">
+                    <BorderPane styleClass="tab-content">
+                        <top>
+                            <VBox spacing="12" styleClass="form-panel">
+                                <Label text="Academic majors" styleClass="section-title"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="majorNameField" promptText="Major name" HBox.hgrow="ALWAYS"/>
+                                    <Button text="Add major" onAction="#handleAddMajor" styleClass="primary-button"/>
+                                    <Button text="Delete selected" onAction="#handleDeleteMajor" styleClass="danger-button"/>
+                                </HBox>
+                                <Label text="Majors referenced by a student or subject cannot be deleted." styleClass="hint"/>
+                            </VBox>
+                        </top>
+                        <center>
+                            <TableView fx:id="majorTable" styleClass="data-table">
+                                <placeholder><Label text="No majors found. Add a major before enrolling students." wrapText="true"/></placeholder>
+                                <columns>
+                                    <TableColumn fx:id="majorIdColumn" text="ID" prefWidth="100"/>
+                                    <TableColumn fx:id="majorNameColumn" text="Major name" prefWidth="420"/>
+                                </columns>
+                            </TableView>
+                        </center>
+                    </BorderPane>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+</BorderPane>
