@@ -16,6 +16,8 @@ public class Score {
     private double totalScore;
     private String letterGrade;
     private String result;
+    
+    private String studentName;
 
     public Score() {
     }
@@ -158,5 +160,13 @@ public class Score {
 
     public void setResult(String result) {
         this.result = result;
+    }
+    
+    public String getStudentName() {
+        return studentName;
+    }
+
+    public void setStudentName(String studentName) {
+        this.studentName = studentName;
     }
 }

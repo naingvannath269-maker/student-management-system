@@ -1,0 +1,180 @@
+package com.sms.dao;
+import java.sql.Connection;
+import com.sms.model.TeacherSubject;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.ArrayList;
+
+import com.sms.config.DatabaseConnection;
+import com.sms.model.Score;
+import com.sms.model.Teacher;
+public class TeacherDAO {
+
+	//Fetch teacher profile by user_id (return Teacher extending Person
+	public static Teacher getTeacherByUserId(int userId) throws SQLException{
+		String sql="SELECT teacher_id, user_id, full_name, phone, email FROM teachers WHERE user_id=?";
+		try (Connection conn=DatabaseConnection.getConnection();
+				PreparedStatement ps=conn.prepareStatement(sql)){
+			ps.setInt(1,  userId);
+			ResultSet rs=ps.executeQuery();
+			if(rs.next()) {
+				return new Teacher(
+						rs.getInt("teacher_id"),
+						rs.getInt("user_id"),
+						rs.getString("full_name"),
+						rs.getString("phone"),
+						rs.getString("email")
+						);
+						
+			}
+		}
+		return null;
+	}
+	
+	
+	//Fetch all subjects assigned to a teacher (via teacher_subjects) + students/graded counts
+	public static List<TeacherSubject> getTeacherSubject(int teacherId) throws SQLException{
+		List<TeacherSubject> list = new ArrayList<>();
+		String sql="""
+				SELECT sub.subject_id, sub.subject_name, m.major_name, sub.credits, sub.year,sub.semester,
+				COUNT(DISTINCT st.student_id) AS total_students,
+				COUNT(DISTINCT sc.student_id) AS graded_students
+				FROM subjects sub 
+				JOIN teacher_subjects ts ON sub.subject_id = ts.subject_id
+				JOIN majors m ON sub.major_id = m.major_id
+				LEFT JOIN students st ON st.major_id = sub.major_id
+					AND st.current_year = sub.year AND st.current_semester=sub.semester
+				LEFT JOIN scores sc ON sc.subject_id = sub.subject_id
+					AND sc.student_id = st.student_id AND sc.year = sub.year AND sc.semester=sub.semester
+				WHERE ts.teacher_id=?
+				GROUP BY sub.subject_id, sub.subject_name, m.major_name,sub.credits, sub.year,sub.semester
+				ORDER BY sub.year, sub.semester, sub.subject_name
+				""";
+		
+		try(Connection conn = DatabaseConnection.getConnection();
+				PreparedStatement ps = conn.prepareCall(sql)
+				){
+			ps.setInt(1, teacherId);
+			ResultSet rs = ps.executeQuery();
+			while(rs.next()){
+				list.add(new TeacherSubject(
+						rs.getInt("subject_id"),
+						rs.getString("subject_name"),
+						rs.getString("major_name"),
+	                    rs.getInt("credits"),
+	                    rs.getInt("year"),
+	                    rs.getInt("semester"),
+	                    rs.getInt("total_students"),
+	                    rs.getInt("graded_students")
+						));
+			}
+		}
+		return list;
+	}
+
+
+	public static void updateTeacherContact(int teacherId, String phone, String email) throws SQLException {
+        String sql = "UPDATE teachers SET phone = ?, email = ? WHERE teacher_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, phone);
+            ps.setString(2, email);
+            ps.setInt(3, teacherId);
+            ps.executeUpdate();
+        }
+    }
+
+
+	public static void saveOrUpdateScore(String studentId, int subjectId, int teacherId,
+            int year, int semester, double att, double quiz,
+            double assign, double finalExam) throws SQLException {
+double total = Math.round(((att * 0.10) + (quiz * 0.15) + (assign * 0.25) + (finalExam * 0.50)) * 100.0) / 100.0;
+String grade = (total >= 85) ? "A" : (total >= 80) ? "B+" : (total >= 70) ? "B" :
+(total >= 60) ? "C" : (total >= 50) ? "D" : "F";
+String result = (total >= 50.0) ? "PASS" : "FAIL";
+
+String sql = """
+INSERT INTO scores (student_id, subject_id, teacher_id, year, semester,
+   attendance, quiz, assignment, final_exam, total_score, letter_grade, result)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (student_id, subject_id, year, semester)
+DO UPDATE SET attendance = EXCLUDED.attendance,
+quiz = EXCLUDED.quiz,
+assignment = EXCLUDED.assignment,
+final_exam = EXCLUDED.final_exam,
+total_score = EXCLUDED.total_score,
+letter_grade = EXCLUDED.letter_grade,
+result = EXCLUDED.result
+""";
+
+try (Connection conn = DatabaseConnection.getConnection();
+PreparedStatement ps = conn.prepareStatement(sql)) {
+ps.setString(1, studentId);
+ps.setInt(2, subjectId);
+ps.setInt(3, teacherId);
+ps.setInt(4, year);
+ps.setInt(5, semester);
+ps.setDouble(6, att);
+ps.setDouble(7, quiz);
+ps.setDouble(8, assign);
+ps.setDouble(9, finalExam);
+ps.setDouble(10, total);
+ps.setString(11, grade);
+ps.setString(12, result);
+ps.executeUpdate();
+}
+}
+
+	public static List<Score> getClassScores(int subjectId, String majorName, int year, int semester) throws SQLException {
+        List<Score> list = new ArrayList<>();
+        String sql = """
+            SELECT st.student_id, st.full_name,
+                   COALESCE(sc.score_id, 0) AS score_id,
+                   COALESCE(sc.attendance, 0) AS attendance,
+                   COALESCE(sc.quiz, 0) AS quiz,
+                   COALESCE(sc.assignment, 0) AS assignment,
+                   COALESCE(sc.final_exam, 0) AS final_exam,
+                   COALESCE(sc.total_score, 0) AS total_score,
+                   COALESCE(sc.letter_grade, '-') AS letter_grade,
+                   COALESCE(sc.result, 'PENDING') AS result
+            FROM students st
+            JOIN majors m ON st.major_id = m.major_id
+            LEFT JOIN scores sc ON st.student_id = sc.student_id
+                AND sc.subject_id = ? AND sc.year = ? AND sc.semester = ?
+            WHERE m.major_name = ? AND st.current_year = ? AND st.current_semester = ?
+            ORDER BY st.student_id
+        """;
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, subjectId);
+            ps.setInt(2, year);
+            ps.setInt(3, semester);
+            ps.setString(4, majorName);
+            ps.setInt(5, year);
+            ps.setInt(6, semester);
+
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Score s = new Score();
+                s.setScoreId(rs.getInt("score_id"));
+                s.setStudentId(rs.getString("student_id"));
+                s.setStudentName(rs.getString("full_name"));
+                s.setSubjectId(subjectId);
+                s.setYear(year);
+                s.setSemester(semester);
+                s.setAttendance(rs.getDouble("attendance"));
+                s.setQuiz(rs.getDouble("quiz"));
+                s.setAssignment(rs.getDouble("assignment"));
+                s.setFinalExam(rs.getDouble("final_exam"));
+                s.setTotalScore(rs.getDouble("total_score"));
+                s.setLetterGrade(rs.getString("letter_grade"));
+                s.setResult(rs.getString("result"));
+                list.add(s);
+            }
+        }
+        return list;
+    }
+}
