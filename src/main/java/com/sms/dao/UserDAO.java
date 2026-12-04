@@ -2,6 +2,7 @@ package com.sms.dao;
 
 import com.sms.config.DatabaseConnection;
 import com.sms.model.User;
+import org.mindrot.jbcrypt.BCrypt;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -29,7 +30,12 @@ public class UserDAO {
 
                     String storedPassword = rs.getString("password_hash");
 
-                    if (storedPassword != null && storedPassword.equals(password)) {
+                    boolean passwordMatches = storedPassword != null &&
+                            (storedPassword.startsWith("$2")
+                                    ? BCrypt.checkpw(password, storedPassword)
+                                    : storedPassword.equals(password));
+
+                    if (passwordMatches) {
 
                         return new User(
                             rs.getInt("user_id"),
