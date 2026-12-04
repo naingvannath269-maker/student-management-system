@@ -1,5 +1,6 @@
 package com.sms.controller;
 
+
 import com.sms.dao.TeacherDAO;
 import com.sms.model.Score;
 import com.sms.model.Teacher;
@@ -25,11 +26,14 @@ import java.util.function.Function;
 
 public class TeacherController {
 
+
+
     // Navigation & Panes
     @FXML private Button btnNavDashboard, btnNavGrades, btnNavClasses, btnNavProfile;
     @FXML private VBox paneDashboard, paneGrading, paneClasses, paneProfile;
 
     // Top Header Name Pills (shared across all 4 screens)
+    @FXML private Label lblSidebarTeacherName;
     @FXML private Label lblTopTeacherName, lblTopTeacherName2, lblTopTeacherName3, lblTopTeacherName4;
 
     // Dashboard
@@ -166,7 +170,7 @@ public class TeacherController {
     public void initTeacher(int userId) {
         try {
             currentTeacher = TeacherDAO.getTeacherByUserId(userId);
-            if (currentTeacher != null) {
+            if (lblSidebarTeacherName != null) {
                 String name = currentTeacher.getFullName();
                 lblTopTeacherName.setText(name);
                 lblTopTeacherName2.setText(name);
@@ -441,6 +445,7 @@ public class TeacherController {
             totalText.set(total % 1 == 0 ? String.valueOf((int) total) : String.valueOf(total));
             gradeText.set(total >= 85 ? "A" : total >= 80 ? "B+" : total >= 70 ? "B" : total >= 60 ? "C" : total >= 50 ? "D" : "F");
             resultText.set(total >= 50.0 ? "Pass" : "Fail");
+
         }
     }
 }
