@@ -3,7 +3,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.sms.controller.AdminController" prefWidth="1400" prefHeight="900" minWidth="1180" minHeight="760"
+            fx:controller="com.sms.controller.AdminController" prefWidth="1400" prefHeight="700" minWidth="1180" minHeight="660"
             stylesheets="@../css/admin.css" styleClass="admin-root">
     <top><HBox alignment="CENTER_LEFT" spacing="12" styleClass="header-bar">
         <VBox spacing="3" HBox.hgrow="ALWAYS"><Label text="ADMINISTRATION" styleClass="eyebrow"/><Label text="School Management" styleClass="page-title"/></VBox>
