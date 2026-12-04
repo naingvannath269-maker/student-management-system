@@ -5,6 +5,7 @@ public class Score {
     private String studentId;
     private int subjectId;
     private String subjectName;
+    private int credits;
     private int teacherId;
     private int year;
     private int semester;
@@ -69,6 +70,14 @@ public class Score {
 
     public void setSubjectName(String subjectName) {
         this.subjectName = subjectName;
+    }
+
+    public int getCredits() {
+        return credits;
+    }
+
+    public void setCredits(int credits) {
+        this.credits = credits;
     }
 
     public int getTeacherId() {

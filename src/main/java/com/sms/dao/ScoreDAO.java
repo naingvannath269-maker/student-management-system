@@ -14,7 +14,7 @@ public class ScoreDAO {
 
     public List<Score> getScoresByStudentId(String studentId) {
         List<Score> scores = new ArrayList<>();
-        String sql = "SELECT sc.score_id, sc.student_id, sc.subject_id, sb.subject_name, " +
+        String sql = "SELECT sc.score_id, sc.student_id, sc.subject_id, sb.subject_name, sb.credits, " +
                      "sc.teacher_id, sc.year, sc.semester, sc.attendance, sc.quiz, " +
                      "sc.assignment, sc.final_exam, sc.total_score, sc.letter_grade, sc.result " +
                      "FROM scores sc " +
@@ -39,7 +39,7 @@ public class ScoreDAO {
 
     public List<Score> getScoresByStudentAndTerm(String studentId, int year, int semester) {
         List<Score> scores = new ArrayList<>();
-        String sql = "SELECT sc.score_id, sc.student_id, sc.subject_id, sb.subject_name, " +
+        String sql = "SELECT sc.score_id, sc.student_id, sc.subject_id, sb.subject_name, sb.credits, " +
                      "sc.teacher_id, sc.year, sc.semester, sc.attendance, sc.quiz, " +
                      "sc.assignment, sc.final_exam, sc.total_score, sc.letter_grade, sc.result " +
                      "FROM scores sc " +
@@ -120,6 +120,7 @@ public class ScoreDAO {
         score.setStudentId(rs.getString("student_id"));
         score.setSubjectId(rs.getInt("subject_id"));
         score.setSubjectName(rs.getString("subject_name"));
+        score.setCredits(rs.getInt("credits"));
         score.setTeacherId(rs.getInt("teacher_id"));
         score.setYear(rs.getInt("year"));
         score.setSemester(rs.getInt("semester"));
