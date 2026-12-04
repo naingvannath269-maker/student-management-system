@@ -3,6 +3,7 @@
     -fx-font-family: "Segoe UI", Arial, sans-serif;
     -fx-font-size: 13px;
 }
+.header-bar { -fx-padding: 18 20; -fx-background-color: #0f2a4a; -fx-background-radius: 9 9 0 0; }
 .header { -fx-padding: 24 28 16 28; -fx-background-color: #0f2a4a; }
 .eyebrow { -fx-text-fill: #93c5fd; -fx-font-size: 11px; -fx-font-weight: bold; }
 .page-title { -fx-text-fill: white; -fx-font-size: 25px; -fx-font-weight: bold; }
@@ -15,6 +16,10 @@
 .management-tabs .tab:selected { -fx-background-color: white; }
 .management-tabs .tab-label { -fx-text-fill: #334155; -fx-font-weight: bold; }
 .tab-content { -fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 0 8 8 8; }
+.page-content { -fx-background-color: #f1f5f9; }
+.panel { -fx-background-color: white; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; }
+.editor-pane > .title { -fx-background-color: #eaf1fa; -fx-font-weight: bold; }
+.editor-pane > .content { -fx-background-color: white; }
 .form-panel { -fx-padding: 18; -fx-background-color: #ffffff; -fx-border-color: transparent transparent #e2e8f0 transparent; }
 .section-title { -fx-text-fill: #0f2a4a; -fx-font-size: 15px; -fx-font-weight: bold; }
 .field-label { -fx-text-fill: #475569; -fx-font-weight: bold; }
