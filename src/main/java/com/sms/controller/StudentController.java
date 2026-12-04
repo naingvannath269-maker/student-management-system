@@ -16,9 +16,14 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
+import com.sms.util.GradeScale;
+import com.sms.util.TranscriptPdfExporter;
+
+import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
@@ -143,7 +148,7 @@ public class StudentController {
             int cr = s.getCredits() > 0 ? s.getCredits() : 1;   // fall back to 1 if credits are missing
             credits += cr;
             weightedScore += s.getTotalScore() * cr;
-            weightedPoints += gradePoint(s.getLetterGrade()) * cr;
+            weightedPoints += GradeScale.gradePoint(s.getLetterGrade()) * cr;
             if (!"PASS".equalsIgnoreCase(s.getResult())) {
                 allPassed = false;
             }
@@ -155,23 +160,6 @@ public class StudentController {
         statusLabel.getStyleClass().add(allPassed ? "status-pass" : "status-fail");
         totalCreditsLabel.setText("Total Credits: " + (int) credits);
         footerStatusLabel.setText("Status: " + (allPassed ? "PASS" : "FAIL"));
-    }
-
-    private double gradePoint(String grade) {
-        if (grade == null) return 0;
-        switch (grade.trim().toUpperCase()) {
-            case "A+": case "A": return 4.0;
-            case "A-": return 3.7;
-            case "B+": return 3.3;
-            case "B":  return 3.0;
-            case "B-": return 2.7;
-            case "C+": return 2.3;
-            case "C":  return 2.0;
-            case "C-": return 1.7;
-            case "D+": return 1.3;
-            case "D":  return 1.0;
-            default:   return 0.0;
-        }
     }
 
     // ---- sidebar actions ----
@@ -196,6 +184,43 @@ public class StudentController {
                 + "\nPhone: " + nullToDash(currentStudent.getPhone())
                 + "\nEmail: " + nullToDash(currentStudent.getEmail()));
         alert.showAndWait();
+    }
+
+    @FXML
+    private void handleExportPdf() {
+        if (currentStudent == null) return;
+
+        List<Score> allScores = scoreDAO.getScoresByStudentId(currentStudent.getStudentId());
+        if (allScores.isEmpty()) {
+            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            info.setTitle("Nothing to export");
+            info.setHeaderText(null);
+            info.setContentText("There are no scores to put in a transcript yet.");
+            info.showAndWait();
+            return;
+        }
+
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save Transcript as PDF");
+        chooser.setInitialFileName("Transcript_" + currentStudent.getStudentId() + ".pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files (*.pdf)", "*.pdf"));
+        File file = chooser.showSaveDialog(logoutButton.getScene().getWindow());
+        if (file == null) return;   // user cancelled
+
+        if (!file.getName().toLowerCase().endsWith(".pdf")) {
+            file = new File(file.getParentFile(), file.getName() + ".pdf");
+        }
+
+        try {
+            TranscriptPdfExporter.export(currentStudent, allScores, file);
+            Alert done = new Alert(Alert.AlertType.INFORMATION);
+            done.setTitle("Transcript saved");
+            done.setHeaderText(null);
+            done.setContentText("Saved to:\n" + file.getAbsolutePath());
+            done.showAndWait();
+        } catch (Exception e) {
+            showError("Could not save PDF", e.getMessage());
+        }
     }
 
     @FXML

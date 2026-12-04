@@ -38,7 +38,11 @@
     <VBox spacing="16" styleClass="content">
       <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
 
-      <Label text="STUDENT ACADEMIC TRANSCRIPT" styleClass="page-title"/>
+      <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="STUDENT ACADEMIC TRANSCRIPT" styleClass="page-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Save as PDF" styleClass="pdf-top-button" onAction="#handleExportPdf"/>
+      </HBox>
 
       <!-- info bar -->
       <HBox styleClass="info-bar" alignment="CENTER_LEFT" spacing="10">
