@@ -45,3 +45,6 @@
 /* footer */
 .footer-bar { -fx-padding: 4 4 0 4; }
 .footer-text { -fx-text-fill: #334155; -fx-font-weight: bold; }
+
+.pdf-top-button { -fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 18; -fx-background-radius: 8; -fx-cursor: hand; }
+.pdf-top-button:hover { -fx-background-color: #1d4ed8; }
