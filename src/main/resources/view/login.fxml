@@ -6,8 +6,8 @@
 
 <AnchorPane prefWidth="900.0"
             prefHeight="600.0"
-            xmlns="http://javafx.com"
-            xmlns:fx="http://javafx.com"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.sms.controller.LoginController"
             stylesheets="@../css/login.css"
             styleClass="root-pane">

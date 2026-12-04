@@ -1,86 +1,106 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.net.URL?>
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21"
-            xmlns:fx="http://javafx.com/fxml/1"
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.sms.controller.StudentController"
-            prefWidth="1200"
-            prefHeight="750"
-            styleClass="student-root">
+            prefWidth="1100" prefHeight="720" minWidth="900" minHeight="640"
+            stylesheets="@../css/student.css" styleClass="root-pane">
 
-    <stylesheets>
-        <URL value="@../css/student.css"/>
-    </stylesheets>
+  <!-- ======================= SIDEBAR ======================= -->
+  <left>
+    <VBox styleClass="sidebar" prefWidth="230" spacing="14">
+      <padding><Insets top="24" right="18" bottom="24" left="18"/></padding>
 
-    <!-- HEADER -->
-    <top>
-        <HBox alignment="CENTER_LEFT" spacing="15" styleClass="header">
-            <padding>
-                <Insets top="14" right="24" bottom="14" left="24"/>
-            </padding>
-            <Label text="STUDENT MANAGEMENT SYSTEM" styleClass="header-title"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label text="STUDENT PORTAL" styleClass="header-subtitle"/>
-            <Button fx:id="logoutButton"
-                    text="Logout"
-                    onAction="#handleLogout"
-                    styleClass="logout-button"/>
-        </HBox>
-    </top>
+      <Label text="ACADEMIC PORTAL" styleClass="sidebar-title"/>
+      <Label fx:id="studentNameLabel" text="Student Name" styleClass="name-chip"
+             maxWidth="Infinity" wrapText="true"/>
+      <Separator styleClass="sidebar-separator"/>
 
-    <!-- MAIN CONTENT -->
-    <center>
-        <VBox spacing="20" styleClass="main-content">
-            <padding>
-                <Insets top="24" right="24" bottom="24" left="24"/>
-            </padding>
+      <VBox spacing="10" VBox.vgrow="ALWAYS">
+        <padding><Insets top="10" right="0" bottom="0" left="0"/></padding>
+        <Label fx:id="sidebarIdLabel" text="ID: -" styleClass="sidebar-id"/>
+        <Button fx:id="gradesButton" text="My Grades" maxWidth="Infinity"
+                styleClass="nav-button, nav-active" onAction="#handleShowGrades"/>
+        <Button fx:id="profileButton" text="My Profile" maxWidth="Infinity"
+                styleClass="nav-button" onAction="#handleShowProfile"/>
+      </VBox>
 
-            <!-- STUDENT SUMMARY CARD -->
-            <HBox alignment="CENTER_LEFT" spacing="24" styleClass="info-card">
-                <padding>
-                    <Insets top="16" right="20" bottom="16" left="20"/>
-                </padding>
-                <VBox spacing="4">
-                    <Label text="Welcome," styleClass="muted-label"/>
-                    <Label fx:id="studentNameLabel" text="Student Name" styleClass="student-name"/>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <VBox alignment="CENTER_RIGHT" spacing="4">
-                    <Label text="Student ID" styleClass="muted-label"/>
-                    <Label fx:id="studentIdLabel" text="-" styleClass="info-value"/>
-                </VBox>
-            </HBox>
+      <Button fx:id="logoutButton" text="Logout" maxWidth="Infinity"
+              styleClass="logout-button" onAction="#handleLogout"/>
+    </VBox>
+  </left>
 
-            <!-- SCORES TABLE SECTION -->
-            <VBox spacing="10" VBox.vgrow="ALWAYS" styleClass="table-card">
-                <padding>
-                    <Insets top="16" right="20" bottom="16" left="20"/>
-                </padding>
-                <Label text="Academic Scores" styleClass="section-title"/>
-                <TableView fx:id="scoreTable" VBox.vgrow="ALWAYS" styleClass="scores-table">
-				    <columnResizePolicy>
-				        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-				    </columnResizePolicy>
-				    <columns>
-				        <TableColumn fx:id="subjectColumn" text="Subject" prefWidth="350"/>
-				        <TableColumn fx:id="scoreColumn" text="Score" prefWidth="150"/>
-				        <TableColumn fx:id="gradeColumn" text="Grade" prefWidth="150"/>
-				        <TableColumn fx:id="remarksColumn" text="Remarks" prefWidth="350"/>
-				    </columns>
-				</TableView>
+  <!-- ======================= MAIN CONTENT ======================= -->
+  <center>
+    <VBox spacing="16" styleClass="content">
+      <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
 
-            </VBox>
+      <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="STUDENT ACADEMIC TRANSCRIPT" styleClass="page-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Save as PDF" styleClass="pdf-top-button" onAction="#handleExportPdf"/>
+      </HBox>
+
+      <!-- info bar -->
+      <HBox styleClass="info-bar" alignment="CENTER_LEFT" spacing="10">
+        <Label fx:id="studentIdLabel" text="ID: -" styleClass="info-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Separator orientation="VERTICAL"/>
+        <Label fx:id="majorLabel" text="Major: -" styleClass="info-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Separator orientation="VERTICAL"/>
+        <Label fx:id="currentTermLabel" text="Current: -" styleClass="info-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+      </HBox>
+
+      <!-- term selector -->
+      <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="Select Term:" styleClass="field-label"/>
+        <ComboBox fx:id="yearCombo" prefWidth="130"/>
+        <ComboBox fx:id="semesterCombo" prefWidth="150"/>
+      </HBox>
+
+      <!-- summary cards -->
+      <HBox spacing="16">
+        <VBox styleClass="stat-card, card-avg" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="6">
+          <Label text="SEMESTER AVERAGE" styleClass="stat-title"/>
+          <Label fx:id="avgLabel" text="-" styleClass="stat-value"/>
         </VBox>
-    </center>
+        <VBox styleClass="stat-card, card-gpa" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="6">
+          <Label text="SEMESTER GPA" styleClass="stat-title"/>
+          <Label fx:id="gpaLabel" text="-" styleClass="stat-value"/>
+        </VBox>
+        <VBox styleClass="stat-card, card-status" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="6">
+          <Label text="TERM STATUS" styleClass="stat-title"/>
+          <Label fx:id="statusLabel" text="-" styleClass="stat-value"/>
+        </VBox>
+      </HBox>
 
+      <!-- subject table -->
+      <Label text="SUBJECT BREAKDOWN" styleClass="section-title"/>
+      <TableView fx:id="scoreTable" fixedCellSize="36" minHeight="260" prefHeight="320"
+                 VBox.vgrow="ALWAYS" styleClass="score-table">
+        <columnResizePolicy>
+          <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+        <columns>
+          <TableColumn fx:id="subjectColumn" text="Subject" prefWidth="260" style="-fx-alignment: CENTER_LEFT;"/>
+          <TableColumn fx:id="creditsColumn" text="Cr" prefWidth="50"/>
+          <TableColumn fx:id="attColumn" text="Att" prefWidth="60"/>
+          <TableColumn fx:id="quizColumn" text="Quiz" prefWidth="60"/>
+          <TableColumn fx:id="asgnColumn" text="Asgn" prefWidth="60"/>
+          <TableColumn fx:id="finalColumn" text="Final" prefWidth="60"/>
+          <TableColumn fx:id="totalColumn" text="Total" prefWidth="70"/>
+          <TableColumn fx:id="gradeColumn" text="Grd" prefWidth="60"/>
+        </columns>
+      </TableView>
+
+      <!-- footer -->
+      <HBox alignment="CENTER_LEFT" spacing="10" styleClass="footer-bar">
+        <Label fx:id="totalCreditsLabel" text="Total Credits: 0" styleClass="footer-text"
+               HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Label fx:id="footerStatusLabel" text="Status: -" styleClass="footer-text"/>
+      </HBox>
+    </VBox>
+  </center>
 </BorderPane>
