@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane prefHeight="680.0" prefWidth="1120.0"
+<BorderPane prefHeight="700.0" prefWidth="1160.0"
             xmlns="http://javafx.com"
             xmlns:fx="http://javafx.com"
             fx:controller="com.sms.controller.TeacherController"
@@ -11,123 +12,255 @@
             styleClass="root-pane">
 
     <!-- LEFT SIDEBAR -->
-    <left>
-        <VBox prefWidth="220.0" spacing="6.0" styleClass="sidebar">
-            <padding>
-                <Insets top="24.0" right="14.0" bottom="24.0" left="14.0"/>
-            </padding>
+     <left>
+        <VBox prefWidth="225.0" spacing="10.0" styleClass="sidebar">
+            <padding><Insets top="24.0" right="16.0" bottom="24.0" left="16.0"/></padding>
 
-            <!-- Brand Header -->
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <padding><Insets bottom="18.0" left="6.0"/></padding>
-                <Label text="🎓" styleClass="brand-icon"/>
-                <VBox>
-                    <Label text="Academic Portal" styleClass="brand-title"/>
-                    <Label text="Teacher" styleClass="brand-role"/>
-                </VBox>
-            </HBox>
+            <Label text="ACADEMIC PORTAL" styleClass="brand-title"/>
+            <Label fx:id="lblSidebarTeacherName" text="Teacher Name" maxWidth="Infinity" styleClass="user-badge-pill"/>
+            <Label text="ROLE: TEACHER" styleClass="brand-role">
+                <padding><Insets bottom="10.0"/></padding>
+            </Label>
 
-            <!-- Navigation Menu -->
-            <Button text="⊞  Dashboard" maxWidth="Infinity" onAction="#handleShowDashboard" styleClass="nav-btn, nav-btn-active"/>
-            <Button text="✎  Enter Grades" maxWidth="Infinity" onAction="#handleOpenEnterGrades" styleClass="nav-btn"/>
-            <Button text="👥  My Classes" maxWidth="Infinity" onAction="#handleShowClasses" styleClass="nav-btn"/>
-            <Button text="👤  Profile" maxWidth="Infinity" onAction="#handleShowProfile" styleClass="nav-btn"/>
+            <Button fx:id="btnNavDashboard" text="Dashboard" maxWidth="Infinity" onAction="#handleShowDashboard" styleClass="nav-btn, nav-btn-active"/>
+            <Button fx:id="btnNavGrades" text="Enter Grades" maxWidth="Infinity" onAction="#handleOpenEnterGrades" styleClass="nav-btn"/>
+            <Button fx:id="btnNavClasses" text="My Classes" maxWidth="Infinity" onAction="#handleShowClasses" styleClass="nav-btn"/>
+            <Button fx:id="btnNavProfile" text="Profile" maxWidth="Infinity" onAction="#handleShowProfile" styleClass="nav-btn"/>
 
             <Region VBox.vgrow="ALWAYS"/>
-
-            <!-- Logout -->
-            <Button text="[→  Logout" maxWidth="Infinity" onAction="#handleLogout" styleClass="logout-btn"/>
+            <Button text="Logout" maxWidth="Infinity" onAction="#handleLogout" styleClass="logout-btn"/>
         </VBox>
     </left>
 
-    <!-- MAIN CONTENT -->
+    <!-- MAIN CONTENT STACK -->
     <center>
-        <VBox spacing="18.0" styleClass="main-area">
-            <padding>
-                <Insets top="28.0" right="32.0" bottom="28.0" left="32.0"/>
-            </padding>
+        <StackPane>
+            <padding><Insets top="28.0" right="32.0" bottom="28.0" left="32.0"/></padding>
 
-            <!-- Top Title & Logged-in Pill -->
-            <HBox alignment="CENTER_LEFT">
-                <VBox spacing="4.0">
-                    <Label text="Dashboard" styleClass="page-title"/>
-                    <Label text="Your subjects and the classes you can enter grades for." styleClass="page-subtitle"/>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <HBox alignment="CENTER" spacing="4.0" styleClass="logged-pill">
-                    <Label text="Logged in as" styleClass="pill-muted"/>
-                    <Label fx:id="lblTopTeacherName" text="Teacher Name" styleClass="pill-bold"/>
-                </HBox>
-            </HBox>
-
-            <!-- Teacher Profile Card -->
-            <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="card-panel">
-                <padding><Insets top="18.0" right="24.0" bottom="18.0" left="20.0"/></padding>
-
-                <Label fx:id="lblAvatar" text="TN" alignment="CENTER" prefHeight="46.0" prefWidth="46.0" styleClass="avatar-circle"/>
-                <VBox spacing="2.0">
-                    <Label fx:id="lblCardTeacherName" text="Teacher Name" styleClass="card-name"/>
-                    <Label text="Teacher" styleClass="muted-small"/>
-                </VBox>
-
-                <Region HBox.hgrow="ALWAYS"/>
-
-                <VBox spacing="2.0">
-                    <Label text="Email" styleClass="field-caption"/>
-                    <Label fx:id="lblEmail" text="teacher@school.edu" styleClass="field-value"/>
-                </VBox>
-
-                <VBox spacing="2.0">
-                    <padding><Insets left="28.0" right="12.0"/></padding>
-                    <Label text="Phone" styleClass="field-caption"/>
-                    <Label fx:id="lblPhone" text="012 345 678" styleClass="field-value"/>
-                </VBox>
-            </HBox>
-
-            <!-- 3 KPI STAT CARDS -->
-            <HBox spacing="16.0">
-                <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
-                    <padding><Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/></padding>
-                    <Label text="Subjects" styleClass="stat-title"/>
-                    <Label fx:id="lblStatSubjects" text="0" styleClass="stat-number"/>
-                </VBox>
-
-                <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
-                    <padding><Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/></padding>
-                    <Label text="Students" styleClass="stat-title"/>
-                    <Label fx:id="lblStatStudents" text="0" styleClass="stat-number"/>
-                </VBox>
-
-                <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
-                    <padding><Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/></padding>
-                    <Label text="Students graded" styleClass="stat-title"/>
-                    <Label fx:id="lblStatGraded" text="0 / 0" styleClass="stat-number"/>
-                </VBox>
-            </HBox>
-
-            <!-- MY SUBJECTS TABLE CARD -->
-            <VBox spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card-panel">
-                <padding><Insets top="18.0" right="20.0" bottom="14.0" left="20.0"/></padding>
-
+            <!-- ============================================================ -->
+            <!-- SCREEN 1: DASHBOARD                                          -->
+            <!-- ============================================================ -->
+            <VBox fx:id="paneDashboard" spacing="18.0">
                 <HBox alignment="CENTER_LEFT">
-                    <Label text="My subjects" styleClass="section-title"/>
+                    <VBox spacing="4.0">
+                        <Label text="Dashboard" styleClass="page-title"/>
+                        <Label text="Your subjects and the classes you can enter grades for." styleClass="page-subtitle"/>
+                    </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button text="View all" onAction="#handleShowDashboard" styleClass="view-all-btn"/>
+                    <HBox alignment="CENTER" spacing="4.0" styleClass="logged-pill">
+                        <Label text="Logged in as" styleClass="pill-muted"/>
+                        <Label fx:id="lblTopTeacherName" text="Teacher Name" styleClass="pill-bold"/>
+                    </HBox>
                 </HBox>
 
-                <TableView fx:id="tblSubjects" VBox.vgrow="ALWAYS" styleClass="dark-table">
-                    <columns>
-                        <TableColumn fx:id="colSubject" prefWidth="210.0" text="SUBJECT"/>
-                        <TableColumn fx:id="colMajor" prefWidth="210.0" text="MAJOR"/>
-                        <TableColumn fx:id="colCredits" prefWidth="90.0" text="CREDITS"/>
-                        <TableColumn fx:id="colYear" prefWidth="105.0" text="YEAR"/>
-                        <TableColumn fx:id="colSemester" prefWidth="120.0" text="SEMESTER"/>
-                        <TableColumn fx:id="colGraded" prefWidth="105.0" text="GRADED"/>
-                        <TableColumn fx:id="colAction" prefWidth="135.0" text=""/>
-                    </columns>
-                </TableView>
+                <!-- Teacher Summary Banner -->
+                <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="card-panel">
+                    <padding><Insets top="18.0" right="24.0" bottom="18.0" left="20.0"/></padding>
+                    <Label fx:id="lblAvatar" text="TN" alignment="CENTER" prefHeight="48.0" prefWidth="48.0" styleClass="avatar-circle"/>
+                    <VBox spacing="2.0">
+                        <Label fx:id="lblCardTeacherName" text="Teacher Name" styleClass="card-name"/>
+                        <Label text="Teacher" styleClass="muted-small"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <VBox spacing="2.0">
+                        <Label text="Email" styleClass="field-caption"/>
+                        <Label fx:id="lblEmail" text="teacher@school.edu" styleClass="field-value"/>
+                    </VBox>
+                    <VBox spacing="2.0">
+                        <padding><Insets left="32.0" right="12.0"/></padding>
+                        <Label text="Phone" styleClass="field-caption"/>
+                        <Label fx:id="lblPhone" text="012 345 678" styleClass="field-value"/>
+                    </VBox>
+                </HBox>
+
+                <!-- 3 KPI Cards -->
+                <HBox spacing="16.0">
+                    <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
+                        <padding><Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/></padding>
+                        <Label text="Subjects" styleClass="stat-title"/>
+                        <Label fx:id="lblStatSubjects" text="0" styleClass="stat-number"/>
+                    </VBox>
+                    <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
+                        <padding><Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/></padding>
+                        <Label text="Students" styleClass="stat-title"/>
+                        <Label fx:id="lblStatStudents" text="0" styleClass="stat-number"/>
+                    </VBox>
+                    <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
+                        <padding><Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/></padding>
+                        <Label text="Students graded" styleClass="stat-title"/>
+                        <Label fx:id="lblStatGraded" text="0 / 0" styleClass="stat-number"/>
+                    </VBox>
+                </HBox>
+
+                <!-- My Subjects Table -->
+                <VBox spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card-panel">
+                    <padding><Insets top="18.0" right="20.0" bottom="14.0" left="20.0"/></padding>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="My subjects" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="View all" onAction="#handleShowClasses" styleClass="secondary-btn"/>
+                    </HBox>
+                    <TableView fx:id="tblSubjects" VBox.vgrow="ALWAYS" styleClass="light-table">
+                        <columns>
+                            <TableColumn fx:id="colSubject" prefWidth="210.0" text="SUBJECT"/>
+                            <TableColumn fx:id="colMajor" prefWidth="210.0" text="MAJOR"/>
+                            <TableColumn fx:id="colCredits" prefWidth="85.0" text="CREDITS"/>
+                            <TableColumn fx:id="colYear" prefWidth="100.0" text="YEAR"/>
+                            <TableColumn fx:id="colSemester" prefWidth="115.0" text="SEMESTER"/>
+                            <TableColumn fx:id="colGraded" prefWidth="100.0" text="GRADED"/>
+                            <TableColumn fx:id="colAction" prefWidth="135.0" text=""/>
+                        </columns>
+                    </TableView>
+                </VBox>
             </VBox>
 
-        </VBox>
+            <!-- ============================================================ -->
+            <!-- SCREEN 2: ENTER GRADES (INLINE EDITABLE TABLE)               -->
+            <!-- ============================================================ -->
+            <VBox fx:id="paneGrading" visible="false" spacing="16.0">
+                <HBox alignment="CENTER_LEFT">
+                    <VBox spacing="4.0">
+                        <Label text="Enter Grades" styleClass="page-title"/>
+                        <Label text="Choose a subject, then enter each score. Total, grade and result are calculated automatically." styleClass="page-subtitle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox alignment="CENTER" spacing="4.0" styleClass="logged-pill">
+                        <Label text="Logged in as" styleClass="pill-muted"/>
+                        <Label fx:id="lblTopTeacherName2" text="Teacher Name" styleClass="pill-bold"/>
+                    </HBox>
+                </HBox>
+
+                <!-- Subject Selector Card -->
+                <VBox spacing="8.0" styleClass="card-panel">
+                    <padding><Insets top="16.0" right="20.0" bottom="16.0" left="20.0"/></padding>
+                    <Label text="Subject" styleClass="field-caption"/>
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <ComboBox fx:id="cbGradingSubject" prefWidth="290.0" onAction="#handleSelectGradingSubject" styleClass="light-input"/>
+                        <Label fx:id="lblTagMajor" text="Computer Science" styleClass="tag-pill"/>
+                        <Label fx:id="lblTagYear" text="Year 3" styleClass="tag-pill"/>
+                        <Label fx:id="lblTagSem" text="Semester 1" styleClass="tag-pill"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Save All Grades" onAction="#handleSaveAllGrades" styleClass="primary-btn"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Inline Gradebook Card -->
+                <VBox spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card-panel">
+                    <padding><Insets top="18.0" right="20.0" bottom="14.0" left="20.0"/></padding>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label fx:id="lblGradingHeader" text="Subject · Major" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label text="Weights: Attendance 10% · Quiz 15% · Assignment 25% · Final Exam 50%" styleClass="muted-small"/>
+                    </HBox>
+
+                    <TableView fx:id="tblClassScores" VBox.vgrow="ALWAYS" styleClass="light-table">
+                        <columns>
+                            <TableColumn fx:id="colNo" prefWidth="50.0" text="NO."/>
+                            <TableColumn fx:id="colStId" prefWidth="105.0" text="STUDENT ID"/>
+                            <TableColumn fx:id="colStName" prefWidth="155.0" text="NAME"/>
+                            <TableColumn fx:id="colAtt" prefWidth="105.0" text="ATTENDANCE&#10;out of 10"/>
+                            <TableColumn fx:id="colQuiz" prefWidth="95.0" text="QUIZ&#10;out of 15"/>
+                            <TableColumn fx:id="colAssign" prefWidth="105.0" text="ASSIGNMENT&#10;out of 25"/>
+                            <TableColumn fx:id="colFinal" prefWidth="105.0" text="FINAL EXAM&#10;out of 50"/>
+                            <TableColumn fx:id="colTotal" prefWidth="85.0" text="TOTAL&#10;out of 100"/>
+                            <TableColumn fx:id="colGrade" prefWidth="65.0" text="GRADE"/>
+                            <TableColumn fx:id="colResult" prefWidth="95.0" text="RESULT"/>
+                        </columns>
+                    </TableView>
+                    <Label fx:id="lblGradeStatus" styleClass="pill-bold"/>
+                </VBox>
+            </VBox>
+
+            <!-- ============================================================ -->
+            <!-- SCREEN 3: MY CLASSES (CARD GRID + SEARCH & YEAR FILTER)      -->
+            <!-- ============================================================ -->
+            <VBox fx:id="paneClasses" visible="false" spacing="16.0">
+                <HBox alignment="CENTER_LEFT">
+                    <VBox spacing="4.0">
+                        <Label text="My Classes" styleClass="page-title"/>
+                        <Label text="Every subject assigned to you, with how much grading is done." styleClass="page-subtitle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox alignment="CENTER" spacing="4.0" styleClass="logged-pill">
+                        <Label text="Logged in as" styleClass="pill-muted"/>
+                        <Label fx:id="lblTopTeacherName3" text="Teacher Name" styleClass="pill-bold"/>
+                    </HBox>
+                </HBox>
+
+                <!-- Search & Year Filter -->
+                <HBox spacing="12.0" alignment="CENTER_LEFT">
+                    <TextField fx:id="txtSearchClass" promptText="Search subject or major" prefWidth="280.0" styleClass="light-input"/>
+                    <ComboBox fx:id="cbFilterYear" prefWidth="140.0" styleClass="light-input"/>
+                </HBox>
+
+                <!-- 3-Column Responsive Class Cards -->
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
+                    <FlowPane fx:id="flowClasses" hgap="16.0" vgap="16.0"/>
+                </ScrollPane>
+            </VBox>
+
+            <!-- ============================================================ -->
+            <!-- SCREEN 4: PROFILE                                            -->
+            <!-- ============================================================ -->
+            <VBox fx:id="paneProfile" visible="false" spacing="18.0">
+                <HBox alignment="CENTER_LEFT">
+                    <VBox spacing="4.0">
+                        <Label text="Profile" styleClass="page-title"/>
+                        <Label text="Keep your contact details up to date." styleClass="page-subtitle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox alignment="CENTER" spacing="4.0" styleClass="logged-pill">
+                        <Label text="Logged in as" styleClass="pill-muted"/>
+                        <Label fx:id="lblTopTeacherName4" text="Teacher Name" styleClass="pill-bold"/>
+                    </HBox>
+                </HBox>
+
+                <HBox spacing="18.0" alignment="TOP_LEFT">
+                    <!-- Left Identity Card -->
+                    <VBox alignment="CENTER" spacing="12.0" prefWidth="260.0" styleClass="card-panel">
+                        <padding><Insets top="28.0" right="20.0" bottom="24.0" left="20.0"/></padding>
+                        <Label fx:id="lblProfAvatar" text="TN" alignment="CENTER" prefHeight="72.0" prefWidth="72.0" styleClass="avatar-circle-lg"/>
+                        <VBox alignment="CENTER" spacing="2.0">
+                            <Label fx:id="lblProfCardName" text="Teacher Name" styleClass="card-name"/>
+                            <Label text="Teacher" styleClass="muted-small"/>
+                        </VBox>
+                        <Separator/>
+                        <HBox><Label text="Teacher ID" styleClass="muted-small"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblProfTeacherId" text="1" styleClass="field-value"/></HBox>
+                        <HBox><Label text="User ID" styleClass="muted-small"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblProfUserId" text="1" styleClass="field-value"/></HBox>
+                    </VBox>
+
+                    <!-- Right Personal Details Card -->
+                    <VBox spacing="14.0" HBox.hgrow="ALWAYS" maxWidth="650.0" styleClass="card-panel">
+                        <padding><Insets top="24.0" right="24.0" bottom="24.0" left="24.0"/></padding>
+                        <Label text="Personal details" styleClass="section-title"/>
+
+                        <VBox spacing="6.0">
+                            <Label text="Full name" styleClass="field-caption"/>
+                            <TextField fx:id="txtProfName" editable="false" styleClass="light-input"/>
+                        </VBox>
+
+                        <HBox spacing="14.0">
+                            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                                <Label text="Email" styleClass="field-caption"/>
+                                <TextField fx:id="txtProfEmail" styleClass="light-input"/>
+                            </VBox>
+                            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                                <Label text="Phone" styleClass="field-caption"/>
+                                <TextField fx:id="txtProfPhone" styleClass="light-input"/>
+                            </VBox>
+                        </HBox>
+
+                        <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                            <padding><Insets top="8.0"/></padding>
+                            <Label fx:id="lblProfileStatus" styleClass="pill-bold"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button text="Reset" onAction="#handleResetProfile" styleClass="secondary-btn"/>
+                            <Button text="Save changes" onAction="#handleUpdateProfile" styleClass="primary-btn"/>
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </VBox>
+
+        </StackPane>
     </center>
 </BorderPane>
