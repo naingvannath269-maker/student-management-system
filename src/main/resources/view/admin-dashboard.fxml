@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.sms.controller.AdminDashboardController" spacing="14" styleClass="page-content">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+    <Label text="School overview" styleClass="section-title"/>
+    <HBox spacing="12">
+        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="ACTIVE STUDENTS" styleClass="metric-caption"/><Label fx:id="studentCountLabel" text="0" styleClass="metric-value"/></VBox>
+        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="TEACHERS" styleClass="metric-caption"/><Label fx:id="teacherCountLabel" text="0" styleClass="metric-value"/></VBox>
+        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="SUBJECTS" styleClass="metric-caption"/><Label fx:id="subjectCountLabel" text="0" styleClass="metric-value"/></VBox>
+        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="READY TO PROMOTE" styleClass="metric-caption"/><Label fx:id="readyCountLabel" text="0" styleClass="metric-value"/></VBox>
+    </HBox>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Quick actions:" styleClass="field-label"/>
+        <Button text="+ Add Student" onAction="#handleAddStudent" styleClass="primary-button"/>
+        <Button text="+ Assign Teacher" onAction="#handleAssignTeacher" styleClass="primary-button"/>
+        <Button text="Review Promotions" onAction="#handleReviewPromotions" styleClass="secondary-button"/>
+    </HBox>
+    <SplitPane dividerPositions="0.42" VBox.vgrow="ALWAYS">
+        <VBox spacing="8" styleClass="panel"><Label text="Students by major" styleClass="section-title"/><TableView fx:id="departmentTable" VBox.vgrow="ALWAYS"><placeholder><Label text="No majors yet."/></placeholder><columns><TableColumn fx:id="departmentColumn" text="Department / major" prefWidth="260"/><TableColumn fx:id="departmentCountColumn" text="Students" prefWidth="100"/></columns></TableView></VBox>
+        <VBox spacing="8" styleClass="panel"><Label text="Recent enrollments" styleClass="section-title"/><TableView fx:id="recentTable" VBox.vgrow="ALWAYS"><placeholder><Label text="No student accounts yet."/></placeholder><columns><TableColumn fx:id="recentIdColumn" text="Student ID" prefWidth="100"/><TableColumn fx:id="recentNameColumn" text="Name" prefWidth="170"/><TableColumn fx:id="recentMajorColumn" text="Major" prefWidth="190"/><TableColumn fx:id="recentTermColumn" text="Current term" prefWidth="160"/></columns></TableView></VBox>
+    </SplitPane>
+</VBox>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<TabPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.sms.controller.AdminCurriculumController" tabClosingPolicy="UNAVAILABLE" styleClass="page-content">
+    <tabs>
+        <Tab text="Majors"><VBox spacing="12"><padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+            <Label text="Department and degree-program list" styleClass="section-title"/>
+            <HBox spacing="10"><TextField fx:id="majorNameField" promptText="Major name" HBox.hgrow="ALWAYS"/><Button text="Add major" onAction="#handleAddMajor" styleClass="primary-button"/><Button text="Rename selected" onAction="#handleUpdateMajor" styleClass="secondary-button"/><Button text="Delete selected" onAction="#handleDeleteMajor" styleClass="danger-button"/><Button text="Clear" onAction="#handleClearMajor" styleClass="secondary-button"/></HBox>
+            <Label text="Majors used by students or subjects cannot be deleted." styleClass="hint"/>
+            <TableView fx:id="majorTable" VBox.vgrow="ALWAYS" styleClass="data-table"><placeholder><Label text="No majors found."/></placeholder><columns><TableColumn fx:id="majorIdColumn" text="Major ID" prefWidth="100"/><TableColumn fx:id="majorNameColumn" text="Major name" prefWidth="450"/></columns></TableView>
+        </VBox></Tab>
+        <Tab text="Curriculum / Subjects"><VBox spacing="10"><padding><Insets top="14" right="14" bottom="14" left="14"/></padding>
+            <HBox spacing="10"><ComboBox fx:id="majorFilter" promptText="All majors" prefWidth="250"/><ComboBox fx:id="subjectYearFilter" prefWidth="150"/></HBox>
+            <TableView fx:id="subjectTable" VBox.vgrow="ALWAYS" styleClass="data-table"><placeholder><Label text="No subjects match these filters."/></placeholder><columns>
+                <TableColumn fx:id="subjectIdColumn" text="Subject ID" prefWidth="90"/><TableColumn fx:id="subjectNameColumn" text="Subject name" prefWidth="240"/><TableColumn fx:id="subjectMajorColumn" text="Major" prefWidth="220"/><TableColumn fx:id="creditsColumn" text="Credits" prefWidth="70"/><TableColumn fx:id="yearColumn" text="Year" prefWidth="60"/><TableColumn fx:id="semesterColumn" text="Semester" prefWidth="80"/><TableColumn fx:id="editColumn" text="Edit" prefWidth="65" sortable="false"/><TableColumn fx:id="deleteColumn" text="Delete" prefWidth="75" sortable="false"/>
+            </columns><columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy></TableView>
+            <TitledPane text="Subject details" expanded="true"><content><VBox spacing="8" styleClass="panel">
+                <GridPane hgap="10" vgap="7"><columnConstraints><ColumnConstraints percentWidth="13"/><ColumnConstraints percentWidth="37"/><ColumnConstraints percentWidth="13"/><ColumnConstraints percentWidth="37"/></columnConstraints>
+                    <Label text="Subject name *" GridPane.rowIndex="0" GridPane.columnIndex="0" styleClass="field-label"/><TextField fx:id="subjectNameField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label text="Major *" GridPane.rowIndex="0" GridPane.columnIndex="2" styleClass="field-label"/><ComboBox fx:id="subjectMajorCombo" promptText="Select major" maxWidth="Infinity" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+                    <Label text="Credits (1–6) *" GridPane.rowIndex="1" GridPane.columnIndex="0" styleClass="field-label"/><TextField fx:id="subjectCreditsField" promptText="3" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label text="Year / semester *" GridPane.rowIndex="1" GridPane.columnIndex="2" styleClass="field-label"/><HBox spacing="8" GridPane.rowIndex="1" GridPane.columnIndex="3"><TextField fx:id="subjectYearField" text="1" promptText="Year 1–4" HBox.hgrow="ALWAYS"/><ComboBox fx:id="subjectSemesterCombo" maxWidth="Infinity" HBox.hgrow="ALWAYS"/></HBox>
+                </GridPane>
+                <HBox spacing="8"><Button text="Add subject" onAction="#handleAddSubject" styleClass="primary-button"/><Button text="Save changes" onAction="#handleSaveSubject" styleClass="primary-button"/><Button text="Clear" onAction="#handleClearSubject" styleClass="secondary-button"/><Label text="Deleting a subject also deletes its saved scores." styleClass="hint"/></HBox>
+            </VBox></content></TitledPane>
+        </VBox></Tab>
+    </tabs>
+</TabPane>
