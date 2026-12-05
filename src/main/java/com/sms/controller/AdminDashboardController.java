@@ -1,61 +1,79 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
-import com.sms.model.Student;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+
+import java.io.IOException;
+import java.util.Map;
 
 public class AdminDashboardController {
-    @FXML private Label studentCountLabel;
-    @FXML private Label teacherCountLabel;
-    @FXML private Label subjectCountLabel;
-    @FXML private Label readyCountLabel;
-    @FXML private TableView<AdminDAO.MajorSummary> departmentTable;
-    @FXML private TableColumn<AdminDAO.MajorSummary,String> departmentColumn;
-    @FXML private TableColumn<AdminDAO.MajorSummary,Integer> departmentCountColumn;
-    @FXML private TableView<Student> recentTable;
-    @FXML private TableColumn<Student,String> recentIdColumn;
-    @FXML private TableColumn<Student,String> recentNameColumn;
-    @FXML private TableColumn<Student,String> recentMajorColumn;
-    @FXML private TableColumn<Student,String> recentTermColumn;
 
-    private final AdminDAO dao = new AdminDAO();
-    private Runnable addStudentAction = () -> {};
-    private Runnable assignTeacherAction = () -> {};
-    private Runnable reviewPromotionsAction = () -> {};
+    private final AdminDAO adminDAO = new AdminDAO();
 
-    @FXML private void initialize() {
-        departmentColumn.setCellValueFactory(new PropertyValueFactory<>("majorName"));
-        departmentCountColumn.setCellValueFactory(new PropertyValueFactory<>("studentCount"));
-        recentIdColumn.setCellValueFactory(new PropertyValueFactory<>("studentId"));
-        recentNameColumn.setCellValueFactory(new PropertyValueFactory<>("fullName"));
-        recentMajorColumn.setCellValueFactory(new PropertyValueFactory<>("majorName"));
-        recentTermColumn.setCellValueFactory(cell -> new javafx.beans.property.SimpleStringProperty(
-                "Year " + cell.getValue().getCurrentYear() + " / Semester " + cell.getValue().getCurrentSemester()));
-        refresh();
+    @FXML private Label lblKpiStudents, lblKpiTeachers, lblKpiSubjects, lblKpiPromote;
+    @FXML private VBox boxMajorStats;
+    @FXML private TableView<Map<String, Object>> tblRecentEnrollments;
+    @FXML private TableColumn<Map<String, Object>, String> colRecId, colRecName, colRecMajor, colRecYS;
+
+    @FXML
+    public void initialize() {
+        colRecId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("student_id"))));
+        colRecName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
+        colRecMajor.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
+        colRecYS.setCellValueFactory(d -> new SimpleStringProperty("Y" + d.getValue().get("current_year") + " S" + d.getValue().get("current_semester")));
+
+        handleRefresh();
     }
 
-    public void setQuickActions(Runnable addStudent, Runnable assignTeacher, Runnable reviewPromotions) {
-        addStudentAction = addStudent; assignTeacherAction = assignTeacher; reviewPromotionsAction = reviewPromotions;
+    @FXML
+    private void handleRefresh() {
+        int totalStudents = adminDAO.getStudentCount();
+        lblKpiStudents.setText(String.valueOf(totalStudents));
+        lblKpiTeachers.setText(String.valueOf(adminDAO.getTeacherCount()));
+        lblKpiSubjects.setText(String.valueOf(adminDAO.getSubjectCount()));
+        lblKpiPromote.setText(String.valueOf(adminDAO.getEligibleCount()));
+
+        // Populate Students per Major progress bars
+        boxMajorStats.getChildren().clear();
+        for (Map<String, Object> m : adminDAO.getStudentsPerMajor()) {
+            String name = String.valueOf(m.get("major_name"));
+            int count = (int) m.get("total");
+            double ratio = totalStudents > 0 ? (double) count / totalStudents : 0;
+
+            HBox header = new HBox(new Label(name), new Region(), new Label(count + " students"));
+            HBox.setHgrow(header.getChildren().get(1), Priority.ALWAYS);
+            ProgressBar bar = new ProgressBar(ratio);
+            bar.setMaxWidth(Double.MAX_VALUE);
+
+            boxMajorStats.getChildren().add(new VBox(4, header, bar));
+        }
+
+        // Load latest 8 students into Recent Enrollments
+        ObservableList<Map<String, Object>> all = adminDAO.getAllStudents();
+        int start = Math.max(0, all.size() - 8);
+        tblRecentEnrollments.setItems(FXCollections.observableArrayList(all.subList(start, all.size())));
     }
-    public void refresh() {
+
+    private void navigateTo(String fxmlPath) {
         try {
-            AdminDAO.DashboardSummary s=dao.getDashboardSummary();
-            studentCountLabel.setText(String.valueOf(s.getStudents()));
-            teacherCountLabel.setText(String.valueOf(s.getTeachers()));
-            subjectCountLabel.setText(String.valueOf(s.getSubjects()));
-            readyCountLabel.setText(String.valueOf(s.getReady()));
-            departmentTable.setItems(FXCollections.observableArrayList(dao.getDepartmentBreakdown()));
-            recentTable.setItems(FXCollections.observableArrayList(dao.getRecentStudents(8)));
-        } catch (Exception e) { showError("Could not refresh dashboard",e); }
+            StackPane contentArea = (StackPane) lblKpiStudents.getScene().lookup("#contentArea");
+            if (contentArea != null) {
+                Parent view = FXMLLoader.load(getClass().getResource(fxmlPath));
+                contentArea.getChildren().setAll(view);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
-    @FXML private void handleAddStudent(){addStudentAction.run();}
-    @FXML private void handleAssignTeacher(){assignTeacherAction.run();}
-    @FXML private void handleReviewPromotions(){reviewPromotionsAction.run();}
-    private void showError(String message,Exception e){Alert a=new Alert(Alert.AlertType.ERROR,message+"\n"+e.getMessage());a.setHeaderText("Dashboard error");a.showAndWait();}
+
+    @FXML private void goToStudents()   { navigateTo("/view/admin-students.fxml"); }
+    @FXML private void goToTeachers()   { navigateTo("/view/admin-teachers.fxml"); }
+    @FXML private void goToPromotions() { navigateTo("/view/admin-promotions.fxml"); }
 }

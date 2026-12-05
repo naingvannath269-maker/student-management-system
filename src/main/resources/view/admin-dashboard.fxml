@@ -1,24 +1,70 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.sms.controller.AdminDashboardController" spacing="14" styleClass="page-content">
-    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
-    <Label text="School overview" styleClass="section-title"/>
-    <HBox spacing="12">
-        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="ACTIVE STUDENTS" styleClass="metric-caption"/><Label fx:id="studentCountLabel" text="0" styleClass="metric-value"/></VBox>
-        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="TEACHERS" styleClass="metric-caption"/><Label fx:id="teacherCountLabel" text="0" styleClass="metric-value"/></VBox>
-        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="SUBJECTS" styleClass="metric-caption"/><Label fx:id="subjectCountLabel" text="0" styleClass="metric-value"/></VBox>
-        <VBox styleClass="metric-card" HBox.hgrow="ALWAYS"><Label text="READY TO PROMOTE" styleClass="metric-caption"/><Label fx:id="readyCountLabel" text="0" styleClass="metric-value"/></VBox>
+
+<VBox spacing="18.0"
+      xmlns="http://javafx.com"
+      xmlns:fx="http://javafx.com"
+      fx:controller="com.sms.controller.AdminDashboardController">
+
+    <HBox alignment="CENTER_LEFT">
+        <Label text="Dashboard" styleClass="page-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="↻ Refresh" onAction="#handleRefresh" styleClass="secondary-btn"/>
     </HBox>
-    <HBox spacing="10" alignment="CENTER_LEFT">
-        <Label text="Quick actions:" styleClass="field-label"/>
-        <Button text="+ Add Student" onAction="#handleAddStudent" styleClass="primary-button"/>
-        <Button text="+ Assign Teacher" onAction="#handleAssignTeacher" styleClass="primary-button"/>
-        <Button text="Review Promotions" onAction="#handleReviewPromotions" styleClass="secondary-button"/>
+
+    <!-- 4 KPI Cards -->
+    <HBox spacing="14.0">
+        <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="kpi-blue">
+            <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
+            <Label text="ACTIVE STUDENTS" styleClass="stat-title"/>
+            <Label fx:id="lblKpiStudents" text="1,240" styleClass="stat-number"/>
+        </VBox>
+        <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="kpi-purple">
+            <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
+            <Label text="TEACHERS" styleClass="stat-title"/>
+            <Label fx:id="lblKpiTeachers" text="48" styleClass="stat-number"/>
+        </VBox>
+        <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="kpi-amber">
+            <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
+            <Label text="SUBJECTS" styleClass="stat-title"/>
+            <Label fx:id="lblKpiSubjects" text="96" styleClass="stat-number"/>
+        </VBox>
+        <VBox spacing="6.0" HBox.hgrow="ALWAYS" styleClass="kpi-green">
+            <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
+            <Label text="READY TO PROMOTE" styleClass="stat-title"/>
+            <Label fx:id="lblKpiPromote" text="132" styleClass="stat-number"/>
+        </VBox>
     </HBox>
-    <SplitPane dividerPositions="0.42" VBox.vgrow="ALWAYS">
-        <VBox spacing="8" styleClass="panel"><Label text="Students by major" styleClass="section-title"/><TableView fx:id="departmentTable" VBox.vgrow="ALWAYS"><placeholder><Label text="No majors yet."/></placeholder><columns><TableColumn fx:id="departmentColumn" text="Department / major" prefWidth="260"/><TableColumn fx:id="departmentCountColumn" text="Students" prefWidth="100"/></columns></TableView></VBox>
-        <VBox spacing="8" styleClass="panel"><Label text="Recent enrollments" styleClass="section-title"/><TableView fx:id="recentTable" VBox.vgrow="ALWAYS"><placeholder><Label text="No student accounts yet."/></placeholder><columns><TableColumn fx:id="recentIdColumn" text="Student ID" prefWidth="100"/><TableColumn fx:id="recentNameColumn" text="Name" prefWidth="170"/><TableColumn fx:id="recentMajorColumn" text="Major" prefWidth="190"/><TableColumn fx:id="recentTermColumn" text="Current term" prefWidth="160"/></columns></TableView></VBox>
-    </SplitPane>
+
+    <!-- Quick Action Buttons -->
+    <HBox spacing="12.0">
+        <Button text="+ Add Student" onAction="#goToStudents" styleClass="primary-btn"/>
+        <Button text="+ Assign Teacher" onAction="#goToTeachers" styleClass="primary-btn"/>
+        <Button text="Review Promotions" onAction="#goToPromotions" styleClass="secondary-btn"/>
+    </HBox>
+
+    <!-- Bottom 2 Panels -->
+    <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+        <VBox spacing="12.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
+            <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+            <Label text="Students per Major" styleClass="section-title"/>
+            <VBox fx:id="boxMajorStats" spacing="12.0"/>
+        </VBox>
+
+        <VBox spacing="12.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
+            <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+            <Label text="Recent Enrollments" styleClass="section-title"/>
+            <TableView fx:id="tblRecentEnrollments" VBox.vgrow="ALWAYS" styleClass="light-table">
+                <columns>
+                    <TableColumn fx:id="colRecId" prefWidth="80" text="ID"/>
+                    <TableColumn fx:id="colRecName" prefWidth="150" text="NAME"/>
+                    <TableColumn fx:id="colRecMajor" prefWidth="90" text="MAJOR"/>
+                    <TableColumn fx:id="colRecYS" prefWidth="70" text="Y/S"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </HBox>
 </VBox>

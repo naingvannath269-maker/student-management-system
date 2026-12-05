@@ -25,8 +25,11 @@ CREATE TABLE teachers (
 );
 
 -- 4. STUDENTS
+CREATE SEQUENCE student_id_seq START WITH 1;
+
 CREATE TABLE students (
-    student_id VARCHAR(20) PRIMARY KEY,
+    student_id VARCHAR(20) PRIMARY KEY
+        DEFAULT ('S' || LPAD(nextval('student_id_seq')::text, 3, '0')),
     user_id INT UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
     major_id INT REFERENCES majors(major_id),
     full_name VARCHAR(100) NOT NULL,
@@ -113,6 +116,14 @@ INSERT INTO teachers (user_id, full_name, phone, email) VALUES
 INSERT INTO students (student_id, user_id, major_id, full_name, date_of_birth, gender, phone, email, current_year, current_semester) VALUES 
 ('S001', 4, 1, 'Sok Dara', '2005-05-12', 'Male', '098765432', 'dara@student.edu.kh', 1, 1),
 ('S002', 5, 2, 'Lim Leakhena', '2005-09-20', 'Female', '096112233', 'leakhena@student.edu.kh', 1, 1);
+
+-- Continue after any explicitly inserted sample IDs.
+SELECT setval(
+    'student_id_seq',
+    COALESCE((SELECT MAX(substring(student_id FROM 2)::BIGINT)
+              FROM students WHERE student_id ~ '^S[0-9]+$'), 0) + 1,
+    false
+);
 
 -- 5. SUBJECTS
 INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES 

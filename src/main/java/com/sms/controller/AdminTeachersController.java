@@ -1,49 +1,256 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
-import javafx.collections.FXCollections;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.*;
+
+import java.util.Map;
 
 public class AdminTeachersController {
-    @FXML private TextField usernameField,passwordField,nameField,phoneField,emailField;
-    @FXML private ComboBox<AdminDAO.TeacherRecord> teacherCombo;
-    @FXML private ComboBox<AdminDAO.SubjectRecord> subjectCombo;
-    @FXML private TableView<AdminDAO.TeacherRecord> teacherTable;
-    @FXML private TableColumn<AdminDAO.TeacherRecord,Integer> idColumn,assignedColumn;
-    @FXML private TableColumn<AdminDAO.TeacherRecord,String> usernameColumn,nameColumn,phoneColumn,emailColumn,editColumn,deleteColumn;
-    @FXML private TableView<AdminDAO.CourseAssignmentRecord> assignmentTable;
-    @FXML private TableColumn<AdminDAO.CourseAssignmentRecord,String> assignedTeacherColumn,assignedSubjectColumn,assignedMajorColumn,removeColumn;
-    @FXML private TableColumn<AdminDAO.CourseAssignmentRecord,Integer> assignedYearColumn,assignedSemesterColumn,assignedCreditsColumn;
-    private final AdminDAO dao=new AdminDAO();
-    private AdminDAO.TeacherRecord selected;
-    private AdminDAO.CourseAssignmentRecord selectedAssignment;
 
-    @FXML private void initialize(){
-        idColumn.setCellValueFactory(new PropertyValueFactory<>("teacherId"));usernameColumn.setCellValueFactory(new PropertyValueFactory<>("username"));nameColumn.setCellValueFactory(new PropertyValueFactory<>("fullName"));phoneColumn.setCellValueFactory(new PropertyValueFactory<>("phone"));emailColumn.setCellValueFactory(new PropertyValueFactory<>("email"));assignedColumn.setCellValueFactory(new PropertyValueFactory<>("assignedCount"));
-        installTeacherButton(editColumn,"Edit",this::editTeacher);installTeacherButton(deleteColumn,"Delete",this::deleteTeacher);
-        assignedTeacherColumn.setCellValueFactory(new PropertyValueFactory<>("teacherName"));assignedSubjectColumn.setCellValueFactory(new PropertyValueFactory<>("subjectName"));assignedMajorColumn.setCellValueFactory(new PropertyValueFactory<>("majorName"));assignedCreditsColumn.setCellValueFactory(new PropertyValueFactory<>("credits"));assignedYearColumn.setCellValueFactory(new PropertyValueFactory<>("year"));assignedSemesterColumn.setCellValueFactory(new PropertyValueFactory<>("semester"));
-        installAssignmentButton(removeColumn);
-        teacherTable.getSelectionModel().selectedItemProperty().addListener((o,a,t)->{if(t!=null)editTeacher(t);});
-        assignmentTable.getSelectionModel().selectedItemProperty().addListener((o,a,x)->{selectedAssignment=x;if(x!=null){teacherCombo.getItems().stream().filter(t->t.getTeacherId()==x.getTeacherId()).findFirst().ifPresent(teacherCombo::setValue);subjectCombo.getItems().stream().filter(s->s.getSubjectId()==x.getSubjectId()).findFirst().ifPresent(subjectCombo::setValue);}});
-        refresh();
+    private final AdminDAO adminDAO = new AdminDAO();
+
+    @FXML private Button btnTabTeachers, btnTabAssignments;
+    @FXML private VBox tabTeachers, tabAssignments;
+    @FXML private StackPane modalOverlay;
+    @FXML private VBox modalTeacherForm, modalTeacherResetPass, modalAssignSubject, modalTeacherDeleteConfirm;
+    @FXML private Label lblTeacherModalTitle, lblTchResetTarget, lblTchDeleteTitle, lblTchDeleteMsg;
+
+    @FXML private TableView<Map<String, Object>> tblTeachers;
+    @FXML private TableColumn<Map<String, Object>, String> colTchId, colTchUser, colTchName, colTchPhone, colTchEmail, colTchClass;
+    @FXML private TableColumn<Map<String, Object>, Void> colTchAction;
+
+    @FXML private TableView<Map<String, Object>> tblAssignments;
+    @FXML private TableColumn<Map<String, Object>, String> colAsgTeacher, colAsgSubject, colAsgMajor, colAsgYear, colAsgSem;
+    @FXML private TableColumn<Map<String, Object>, Void> colAsgAction;
+
+    @FXML private TextField txtModalTchUser, txtModalTchName, txtModalTchPhone, txtModalTchEmail;
+    @FXML private PasswordField txtModalTchPass, txtTchNewPass, txtTchConfirmPass;
+    @FXML private ComboBox<String> cbModalAssignTeacher, cbModalAssignSubject;
+
+    private Map<String, Object> selectedTeacher;
+    private Map<String, Object> selectedAssignment;
+    private boolean isEditMode = false;
+
+    @FXML
+    public void initialize() {
+        setupTeachersTable();
+        setupAssignmentsTable();
+        loadTeachersData();
+        loadAssignmentsData();
     }
-    public void refresh(){try{selectedAssignment=null;teacherTable.setItems(FXCollections.observableArrayList(dao.getTeachers()));teacherCombo.setItems(FXCollections.observableArrayList(dao.getTeachers()));subjectCombo.setItems(FXCollections.observableArrayList(dao.getSubjects(null,null)));assignmentTable.getSelectionModel().clearSelection();assignmentTable.setItems(FXCollections.observableArrayList(dao.getAssignments()));}catch(Exception e){error("Could not load teacher and assignment data",e);}}
-    public void prepareAssignment(){if(!teacherCombo.getItems().isEmpty())teacherCombo.getSelectionModel().selectFirst();subjectCombo.requestFocus();}
-    @FXML private void handleAdd(){try{AdminDAO.TeacherRecord t=readForm(0,0);String pw=required(passwordField,"Initial password");dao.addTeacher(t,pw);clearForm();refresh();info("Teacher account created.");}catch(IllegalArgumentException e){warning(e.getMessage());}catch(Exception e){error("Could not create teacher. Username must be unique.",e);}}
-    @FXML private void handleSave(){if(selected==null){warning("Choose Edit for a teacher first.");return;}try{dao.updateTeacher(readForm(selected.getTeacherId(),selected.getUserId()),passwordField.getText());clearForm();refresh();info("Teacher record saved.");}catch(IllegalArgumentException e){warning(e.getMessage());}catch(Exception e){error("Could not save teacher. Username must be unique.",e);}}
-    @FXML private void handleClear(){clearForm();teacherTable.getSelectionModel().clearSelection();}
-    @FXML private void handleAssign(){AdminDAO.TeacherRecord t=teacherCombo.getValue();AdminDAO.SubjectRecord s=subjectCombo.getValue();if(t==null||s==null){warning("Select both a teacher and a subject.");return;}try{dao.assignSubject(t.getTeacherId(),s.getSubjectId());refresh();}catch(Exception e){error("Could not assign subject",e);}}
-    @FXML private void handleUpdateAssignment(){AdminDAO.TeacherRecord t=teacherCombo.getValue();AdminDAO.SubjectRecord s=subjectCombo.getValue();if(selectedAssignment==null){warning("Select an assignment row to edit first.");return;}if(t==null||s==null){warning("Choose the teacher and subject for this assignment.");return;}try{dao.updateSubjectAssignment(selectedAssignment.getTeacherId(),selectedAssignment.getSubjectId(),t.getTeacherId(),s.getSubjectId());refresh();info("Teacher subject assignment updated.");}catch(Exception e){error("Could not update assignment. This teacher may already have that subject.",e);}}
-    @FXML private void handleUnassign(){AdminDAO.CourseAssignmentRecord a=assignmentTable.getSelectionModel().getSelectedItem();if(a==null){warning("Select an assigned subject to remove.");return;}unassign(a);}
-    private void unassign(AdminDAO.CourseAssignmentRecord a){Alert c=new Alert(Alert.AlertType.CONFIRMATION,"Remove "+a.getSubjectName()+" from "+a.getTeacherName()+"?");c.setHeaderText("Remove subject assignment");if(c.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.OK)return;try{dao.unassignSubject(a.getTeacherId(),a.getSubjectId());refresh();}catch(Exception e){error("Could not remove assignment",e);}}
-    private AdminDAO.TeacherRecord readForm(int teacherId,int userId){return new AdminDAO.TeacherRecord(teacherId,userId,required(usernameField,"Username"),required(nameField,"Full name"),phoneField.getText().trim(),emailField.getText().trim(),0);}
-    private void editTeacher(AdminDAO.TeacherRecord t){selected=t;usernameField.setText(t.getUsername());passwordField.clear();passwordField.setPromptText("Leave blank to keep current password");nameField.setText(t.getFullName());phoneField.setText(t.getPhone());emailField.setText(t.getEmail());}
-    private void deleteTeacher(AdminDAO.TeacherRecord t){Alert c=new Alert(Alert.AlertType.CONFIRMATION,"Delete "+t.getFullName()+"? This also removes the login and assigned subjects.");c.setHeaderText("Delete teacher");if(c.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.OK)return;try{dao.deleteTeacher(t.getUserId());clearForm();refresh();}catch(Exception e){error("Could not delete teacher. Saved scores may still refer to this teacher.",e);}}
-    private void clearForm(){selected=null;usernameField.clear();passwordField.clear();passwordField.setPromptText("Required for new teacher; otherwise optional reset");nameField.clear();phoneField.clear();emailField.clear();}
-    private void installTeacherButton(TableColumn<AdminDAO.TeacherRecord,String> col,String title,java.util.function.Consumer<AdminDAO.TeacherRecord> action){col.setCellFactory(c->new TableCell<>(){private final Button b=new Button(title);{b.getStyleClass().add(title.equals("Delete")?"danger-button":"secondary-button");b.setOnAction(e->action.accept(getTableView().getItems().get(getIndex())));}@Override protected void updateItem(String item,boolean empty){super.updateItem(item,empty);setGraphic(empty?null:b);}});}
-    private void installAssignmentButton(TableColumn<AdminDAO.CourseAssignmentRecord,String> col){col.setCellFactory(c->new TableCell<>(){private final Button b=new Button("Remove");{b.getStyleClass().add("danger-button");b.setOnAction(e->unassign(getTableView().getItems().get(getIndex())));}@Override protected void updateItem(String item,boolean empty){super.updateItem(item,empty);setGraphic(empty?null:b);}});}
-    private String required(TextField f,String n){String x=f.getText()==null?"":f.getText().trim();if(x.isEmpty())throw new IllegalArgumentException(n+" is required.");return x;}
-    private void info(String m){Alert a=new Alert(Alert.AlertType.INFORMATION,m);a.setHeaderText(null);a.showAndWait();}private void warning(String m){Alert a=new Alert(Alert.AlertType.WARNING,m);a.setHeaderText("Check the form");a.showAndWait();}private void error(String m,Exception e){Alert a=new Alert(Alert.AlertType.ERROR,m+"\n"+e.getMessage());a.setHeaderText("Teacher action failed");a.showAndWait();}
-}
+
+    private void setupTeachersTable() {
+        colTchId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("teacher_id"))));
+        colTchUser.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("username"))));
+        colTchName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
+        colTchPhone.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("phone"))));
+        colTchEmail.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("email"))));
+        colTchClass.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("class_count"))));
+
+        colTchAction.setPrefWidth(135);
+        colTchAction.setCellFactory(col -> new TableCell<>() {
+            private final Button btnEdit = new Button("Edit");
+            private final Button btnKey  = new Button("Pass");
+            private final HBox box = new HBox(6, btnEdit, btnKey);
+
+            {
+                btnEdit.getStyleClass().add("table-action-btn");
+                btnKey.getStyleClass().add("table-action-btn");
+
+                btnEdit.setOnAction(e -> {
+                    selectedTeacher = getTableView().getItems().get(getIndex());
+                    openEditTeacherModal(selectedTeacher);
+                });
+                btnKey.setOnAction(e -> {
+                    selectedTeacher = getTableView().getItems().get(getIndex());
+                    openResetTeacherPasswordModal(selectedTeacher);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : box);
+            }
+        });
+    }
+
+    private void setupAssignmentsTable() {
+        colAsgTeacher.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("teacher_name"))));
+        colAsgSubject.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_name"))));
+        colAsgMajor.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
+        colAsgYear.setCellValueFactory(d -> new SimpleStringProperty("Y" + d.getValue().get("year")));
+        colAsgSem.setCellValueFactory(d -> new SimpleStringProperty("S" + d.getValue().get("semester")));
+
+        colAsgAction.setCellFactory(col -> new TableCell<>() {
+            private final Button btnRemove = new Button("Remove");
+            {
+                btnRemove.getStyleClass().add("table-danger-btn");
+                btnRemove.setOnAction(e -> {
+                    selectedAssignment = getTableView().getItems().get(getIndex());
+                    openRemoveAssignmentModal();
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : btnRemove);
+            }
+        });
+    }
+
+    private void loadTeachersData() {
+        tblTeachers.setItems(adminDAO.getAllTeachers());
+    }
+
+    private void loadAssignmentsData() {
+        tblAssignments.setItems(adminDAO.getAllAssignments());
+    }
+
+    private void showModal(VBox target) {
+        if (modalOverlay == null || target == null) return;
+        for (Node node : modalOverlay.getChildren()) {
+            boolean show = (node == target);
+            node.setVisible(show);
+            node.setManaged(show);
+        }
+        modalOverlay.setVisible(true);
+        modalOverlay.setManaged(true);
+        modalOverlay.toFront();
+    }
+
+    @FXML
+    public void closeModals() {
+        if (modalOverlay == null) return;
+        modalOverlay.setVisible(false);
+        modalOverlay.setManaged(false);
+        for (Node node : modalOverlay.getChildren()) {
+            node.setVisible(false);
+            node.setManaged(false);
+        }
+    }
+
+    @FXML
+    private void switchTabTeachers() {
+        tabTeachers.setVisible(true);
+        tabAssignments.setVisible(false);
+        btnTabTeachers.getStyleClass().add("tab-btn-active");
+        btnTabAssignments.getStyleClass().remove("tab-btn-active");
+    }
+
+    @FXML
+    private void switchTabAssignments() {
+        tabTeachers.setVisible(false);
+        tabAssignments.setVisible(true);
+        btnTabAssignments.getStyleClass().add("tab-btn-active");
+        btnTabTeachers.getStyleClass().remove("tab-btn-active");
+    }
+
+    @FXML
+    public void openAddTeacherModal() {
+        isEditMode = false;
+        if (lblTeacherModalTitle != null) lblTeacherModalTitle.setText("Add Teacher");
+        if (txtModalTchUser != null) { txtModalTchUser.clear(); txtModalTchUser.setDisable(false); }
+        if (txtModalTchName != null) txtModalTchName.clear();
+        if (txtModalTchPhone != null) txtModalTchPhone.clear();
+        if (txtModalTchEmail != null) txtModalTchEmail.clear();
+        if (txtModalTchPass != null) { txtModalTchPass.clear(); txtModalTchPass.setDisable(false); }
+        showModal(modalTeacherForm);
+    }
+
+    public void openEditTeacherModal(Map<String, Object> teacher) {
+        isEditMode = true;
+        if (lblTeacherModalTitle != null) lblTeacherModalTitle.setText("Edit Teacher");
+        if (txtModalTchUser != null) { txtModalTchUser.setText(String.valueOf(teacher.get("username"))); txtModalTchUser.setDisable(true); }
+        if (txtModalTchName != null) txtModalTchName.setText(String.valueOf(teacher.get("full_name")));
+        if (txtModalTchPhone != null) txtModalTchPhone.setText(String.valueOf(teacher.get("phone")));
+        if (txtModalTchEmail != null) txtModalTchEmail.setText(String.valueOf(teacher.get("email")));
+        if (txtModalTchPass != null) { txtModalTchPass.clear(); txtModalTchPass.setDisable(true); }
+        showModal(modalTeacherForm);
+    }
+
+    public void openResetTeacherPasswordModal(Map<String, Object> teacher) {
+        if (lblTchResetTarget != null) {
+            lblTchResetTarget.setText("Teacher: " + teacher.get("full_name") + " (" + teacher.get("username") + ")");
+        }
+        if (txtTchNewPass != null) txtTchNewPass.clear();
+        if (txtTchConfirmPass != null) txtTchConfirmPass.clear();
+        showModal(modalTeacherResetPass);
+    }
+
+    @FXML
+    public void openAssignSubjectModal() {
+        if (cbModalAssignTeacher != null) {
+            cbModalAssignTeacher.getItems().clear();
+            for (Map<String, Object> t : adminDAO.getAllTeachers()) {
+                cbModalAssignTeacher.getItems().add(t.get("teacher_id") + " - " + t.get("full_name"));
+            }
+        }
+        if (cbModalAssignSubject != null) {
+            cbModalAssignSubject.getItems().clear();
+            for (Map<String, Object> s : adminDAO.getAllSubjects()) {
+                cbModalAssignSubject.getItems().add(s.get("subject_id") + " - " + s.get("subject_name") + " (Y" + s.get("year") + " S" + s.get("semester") + ")");
+            }
+        }
+        showModal(modalAssignSubject);
+    }
+
+    public void openRemoveAssignmentModal() {
+        if (lblTchDeleteTitle != null) lblTchDeleteTitle.setText("Remove Assignment?");
+        if (lblTchDeleteMsg != null) lblTchDeleteMsg.setText("Are you sure you want to unassign this subject from the teacher?");
+        showModal(modalTeacherDeleteConfirm);
+    }
+
+    @FXML
+    private void saveTeacher() {
+        if (isEditMode && selectedTeacher != null) {
+            int teacherId = (int) selectedTeacher.get("teacher_id");
+            adminDAO.updateTeacher(teacherId, txtModalTchName.getText(), txtModalTchPhone.getText(), txtModalTchEmail.getText());
+        } else {
+            adminDAO.insertTeacher(txtModalTchUser.getText(), txtModalTchPass.getText(),
+                    txtModalTchName.getText(), txtModalTchPhone.getText(), txtModalTchEmail.getText());
+        }
+        loadTeachersData();
+        closeModals();
+    }
+
+    @FXML
+    private void saveTeacherPassword() {
+    	
+    	
+    	if (selectedTeacher != null && txtTchNewPass.getText().equals(txtTchConfirmPass.getText())) {
+    		int userId = (int) selectedTeacher.get("user_id");
+    		adminDAO.resetUserPassword(userId, txtTchNewPass.getText());
+    		closeModals();
+    		}
+    		}
+    		@FXML
+    		private void saveAssignSubject() {
+    		String tSel = cbModalAssignTeacher.getValue();
+    		String sSel = cbModalAssignSubject.getValue();
+    		if (tSel != null && sSel != null) {
+    		int teacherId = Integer.parseInt(tSel.split(" - ")[0]);
+    		int subjectId = Integer.parseInt(sSel.split(" - ")[0]);
+    		adminDAO.assignSubjectToTeacher(teacherId, subjectId);
+    		loadAssignmentsData();
+    		loadTeachersData();
+    		closeModals();
+    		}
+    		}
+    		@FXML
+    		private void confirmDeleteTeacherOrAssign() {
+    		if (selectedAssignment != null) {
+    		int teacherId = (int) selectedAssignment.get("teacher_id");
+    		int subjectId = (int) selectedAssignment.get("subject_id");
+    		adminDAO.removeTeacherAssignment(teacherId, subjectId);
+    		loadAssignmentsData();
+    		loadTeachersData();
+    		}
+    		closeModals();
+    		}
+    		}

@@ -1,55 +1,210 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.*;
+
+import java.util.Map;
 
 public class AdminCurriculumController {
-    @FXML private TableView<AdminDAO.MajorRecord> majorTable;
-    @FXML private TableColumn<AdminDAO.MajorRecord,Integer> majorIdColumn;
-    @FXML private TableColumn<AdminDAO.MajorRecord,String> majorNameColumn;
-    @FXML private TextField majorNameField;
-    @FXML private ComboBox<AdminDAO.MajorRecord> subjectMajorCombo,majorFilter;
-    @FXML private ComboBox<String> subjectYearFilter,subjectSemesterCombo;
-    @FXML private TextField subjectNameField,subjectCreditsField,subjectYearField;
-    @FXML private TableView<AdminDAO.SubjectRecord> subjectTable;
-    @FXML private TableColumn<AdminDAO.SubjectRecord,Integer> subjectIdColumn,creditsColumn,yearColumn,semesterColumn;
-    @FXML private TableColumn<AdminDAO.SubjectRecord,String> subjectNameColumn,subjectMajorColumn,editColumn,deleteColumn;
-    private final AdminDAO dao=new AdminDAO();
-    private AdminDAO.MajorRecord selectedMajor;
-    private AdminDAO.SubjectRecord selectedSubject;
-    private boolean loading;
 
-    @FXML private void initialize(){
-        majorIdColumn.setCellValueFactory(new PropertyValueFactory<>("majorId"));majorNameColumn.setCellValueFactory(new PropertyValueFactory<>("majorName"));
-        subjectIdColumn.setCellValueFactory(new PropertyValueFactory<>("subjectId"));subjectNameColumn.setCellValueFactory(new PropertyValueFactory<>("subjectName"));subjectMajorColumn.setCellValueFactory(new PropertyValueFactory<>("majorName"));creditsColumn.setCellValueFactory(new PropertyValueFactory<>("credits"));yearColumn.setCellValueFactory(new PropertyValueFactory<>("year"));semesterColumn.setCellValueFactory(new PropertyValueFactory<>("semester"));
-        installSubjectButton(editColumn,"Edit",this::editSubject);installSubjectButton(deleteColumn,"Delete",this::deleteSubject);
-        majorTable.getSelectionModel().selectedItemProperty().addListener((o,a,m)->{if(m!=null){selectedMajor=m;majorNameField.setText(m.getMajorName());}});
-        subjectTable.getSelectionModel().selectedItemProperty().addListener((o,a,s)->{if(s!=null)editSubject(s);});
-        majorFilter.valueProperty().addListener((o,a,b)->refreshSubjects());subjectYearFilter.valueProperty().addListener((o,a,b)->refreshSubjects());
-        subjectYearFilter.setItems(FXCollections.observableArrayList("All years","1","2","3","4"));subjectYearFilter.getSelectionModel().selectFirst();
-        subjectSemesterCombo.setItems(FXCollections.observableArrayList("1","2"));subjectSemesterCombo.getSelectionModel().selectFirst();
-        refresh();
+    private final AdminDAO adminDAO = new AdminDAO();
+    private Map<String, Integer> majorMap;
+    private ObservableList<Map<String, Object>> allSubjects;
+    private Map<String, Object> selectedSubject;
+    private boolean isEditSubject = false;
+    private boolean isEditMajor = false;
+
+    @FXML private StackPane modalOverlay;
+    @FXML private VBox modalSubjectForm, modalAddSubject, modalMajorForm, modalCurriculumDelete;
+    @FXML private Label lblSubjectModalTitle, lblMajorModalTitle, lblCurDeleteTitle, lblCurDeleteMsg;
+    @FXML private ListView<String> listMajors;
+
+    @FXML private TableView<Map<String, Object>> tblCurriculum;
+    @FXML private TableColumn<Map<String, Object>, String> colCurId, colCurName, colCurCred, colCurYear, colCurSem;
+    @FXML private TableColumn<Map<String, Object>, Void> colCurAction;
+
+    @FXML private ComboBox<String> cbSubFilterMajor, cbSubFilterYear, cbModalSubMajor, cbModalSubCredits, cbModalSubYear, cbModalSubSem;
+    @FXML private TextField txtSearchSubject, txtModalSubName, txtModalMajorName;
+
+    @FXML
+    public void initialize() {
+        cbSubFilterYear.setItems(FXCollections.observableArrayList("All", "1", "2", "3", "4"));
+        if (cbModalSubCredits != null) cbModalSubCredits.setItems(FXCollections.observableArrayList("1", "2", "3", "4", "5", "6"));
+        if (cbModalSubYear != null) cbModalSubYear.setItems(FXCollections.observableArrayList("1", "2", "3", "4"));
+        if (cbModalSubSem != null) cbModalSubSem.setItems(FXCollections.observableArrayList("1", "2"));
+
+        colCurId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_id"))));
+        colCurName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_name"))));
+        colCurCred.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("credits"))));
+        colCurYear.setCellValueFactory(d -> new SimpleStringProperty("Y" + d.getValue().get("year")));
+        colCurSem.setCellValueFactory(d -> new SimpleStringProperty("S" + d.getValue().get("semester")));
+
+        colCurAction.setCellFactory(col -> new TableCell<>() {
+            private final Button btnEdit = new Button("Edit");
+            private final HBox box = new HBox(6, btnEdit);
+            {
+                btnEdit.getStyleClass().add("table-action-btn");
+                btnEdit.setOnAction(e -> {
+                    selectedSubject = getTableView().getItems().get(getIndex());
+                    openEditSubjectModal();
+                });
+            }
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : box);
+            }
+        });
+
+        listMajors.getSelectionModel().selectedItemProperty().addListener((obs, o, newVal) -> {
+            if (newVal != null) {
+                cbSubFilterMajor.setValue(newVal);
+                filterCurriculum();
+            }
+        });
+        cbSubFilterMajor.setOnAction(e -> filterCurriculum());
+        cbSubFilterYear.setOnAction(e -> filterCurriculum());
+        txtSearchSubject.textProperty().addListener((obs, o, n) -> filterCurriculum());
+
+        loadMajorsAndSubjects();
     }
-    public void refresh(){loading=true;try{var majors=FXCollections.<AdminDAO.MajorRecord>observableArrayList();majors.add(new AdminDAO.MajorRecord(0,"All majors"));majors.addAll(dao.getMajors());majorFilter.setItems(majors);majorFilter.getSelectionModel().selectFirst();subjectMajorCombo.setItems(FXCollections.observableArrayList(dao.getMajors()));majorTable.setItems(FXCollections.observableArrayList(dao.getMajors()));}catch(Exception e){error("Could not load curriculum",e);}finally{loading=false;}refreshSubjects();}
-    private void refreshSubjects(){if(loading||subjectTable==null)return;AdminDAO.MajorRecord m=majorFilter.getValue();Integer mid=m==null||m.getMajorId()==0?null:m.getMajorId();String y=subjectYearFilter.getValue();try{subjectTable.setItems(FXCollections.observableArrayList(dao.getSubjects(mid,y==null||y.startsWith("All")?null:Integer.valueOf(y))));}catch(Exception e){error("Could not load subjects",e);}}
-    @FXML private void handleAddMajor(){try{dao.addMajor(required(majorNameField,"Major name"));clearMajor();refresh();}catch(Exception e){error("Could not add major. Names must be unique.",e);}}
-    @FXML private void handleUpdateMajor(){if(selectedMajor==null){warning("Select a major to rename.");return;}try{dao.updateMajor(selectedMajor.getMajorId(),required(majorNameField,"Major name"));clearMajor();refresh();}catch(Exception e){error("Could not rename major. Names must be unique.",e);}}
-    @FXML private void handleDeleteMajor(){if(selectedMajor==null){warning("Select a major to delete.");return;}Alert c=new Alert(Alert.AlertType.CONFIRMATION,"Delete "+selectedMajor.getMajorName()+"? A major used by students or subjects cannot be deleted.");c.setHeaderText("Delete major");if(c.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.OK)return;try{dao.deleteMajor(selectedMajor.getMajorId());clearMajor();refresh();}catch(Exception e){error("Reassign its students and subjects before deleting this major.",e);}}
-    @FXML private void handleClearMajor(){clearMajor();}
-    private void clearMajor(){selectedMajor=null;majorNameField.clear();majorTable.getSelectionModel().clearSelection();}
 
-    @FXML private void handleAddSubject(){try{dao.addSubject(readSubject(0));clearSubject();refreshSubjects();}catch(IllegalArgumentException e){warning(e.getMessage());}catch(Exception e){error("Could not add subject.",e);}}
-    @FXML private void handleSaveSubject(){if(selectedSubject==null){warning("Choose Edit for a subject first.");return;}try{dao.updateSubject(readSubject(selectedSubject.getSubjectId()));clearSubject();refreshSubjects();}catch(IllegalArgumentException e){warning(e.getMessage());}catch(Exception e){error("Could not save subject.",e);}}
-    @FXML private void handleClearSubject(){clearSubject();}
-    private AdminDAO.SubjectRecord readSubject(int id){AdminDAO.MajorRecord m=subjectMajorCombo.getValue();if(m==null)throw new IllegalArgumentException("Select a major.");return new AdminDAO.SubjectRecord(id,required(subjectNameField,"Subject name"),m.getMajorId(),m.getMajorName(),number(subjectCreditsField,"Credits",1,6),number(subjectYearField,"Year",1,4),number(subjectSemesterCombo.getValue(),"Semester",1,2));}
-    private void editSubject(AdminDAO.SubjectRecord s){selectedSubject=s;subjectNameField.setText(s.getSubjectName());subjectMajorCombo.getItems().stream().filter(m->m.getMajorId()==s.getMajorId()).findFirst().ifPresent(subjectMajorCombo::setValue);subjectCreditsField.setText(String.valueOf(s.getCredits()));subjectYearField.setText(String.valueOf(s.getYear()));subjectSemesterCombo.setValue(String.valueOf(s.getSemester()));}
-    private void deleteSubject(AdminDAO.SubjectRecord s){Alert c=new Alert(Alert.AlertType.CONFIRMATION,"Delete "+s.getSubjectName()+"? This also removes teacher assignments and saved scores for this subject.");c.setHeaderText("Delete subject");if(c.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.OK)return;try{dao.deleteSubject(s.getSubjectId());if(selectedSubject==s)clearSubject();refreshSubjects();}catch(Exception e){error("Could not delete subject",e);}}
-    private void clearSubject(){selectedSubject=null;subjectTable.getSelectionModel().clearSelection();subjectNameField.clear();subjectMajorCombo.getSelectionModel().clearSelection();subjectCreditsField.clear();subjectYearField.setText("1");subjectSemesterCombo.setValue("1");}
-    private int number(TextField f,String name,int min,int max){return number(f.getText(),name,min,max);}private int number(String text,String name,int min,int max){try{int n=Integer.parseInt(text.trim());if(n<min||n>max)throw new NumberFormatException();return n;}catch(Exception e){throw new IllegalArgumentException(name+" must be from "+min+" to "+max+".");}}
-    private String required(TextField f,String name){String v=f.getText()==null?"":f.getText().trim();if(v.isEmpty())throw new IllegalArgumentException(name+" is required.");return v;}
-    private void installSubjectButton(TableColumn<AdminDAO.SubjectRecord,String> col,String text,java.util.function.Consumer<AdminDAO.SubjectRecord> action){col.setCellFactory(c->new TableCell<>(){private final Button b=new Button(text);{b.getStyleClass().add(text.equals("Delete")?"danger-button":"secondary-button");b.setOnAction(e->action.accept(getTableView().getItems().get(getIndex())));}@Override protected void updateItem(String item,boolean empty){super.updateItem(item,empty);setGraphic(empty?null:b);}});}
-    private void warning(String m){Alert a=new Alert(Alert.AlertType.WARNING,m);a.setHeaderText("Check the form");a.showAndWait();}private void error(String m,Exception e){Alert a=new Alert(Alert.AlertType.ERROR,m+"\n"+e.getMessage());a.setHeaderText("Curriculum action failed");a.showAndWait();}
+    private void loadMajorsAndSubjects() {
+        majorMap = adminDAO.getMajorMap();
+        ObservableList<String> majors = FXCollections.observableArrayList(majorMap.keySet());
+        listMajors.setItems(majors);
+        cbSubFilterMajor.setItems(majors);
+        if (cbModalSubMajor != null) cbModalSubMajor.setItems(majors);
+
+        allSubjects = adminDAO.getAllSubjects();
+        filterCurriculum();
+    }
+
+    private void filterCurriculum() {
+        String maj = cbSubFilterMajor.getValue();
+        String yr = cbSubFilterYear.getValue();
+        String q = txtSearchSubject.getText() == null ? "" : txtSearchSubject.getText().toLowerCase().trim();
+
+        tblCurriculum.setItems(allSubjects.filtered(s -> {
+            boolean matchM = maj == null || maj.equals(String.valueOf(s.get("major_name")));
+            boolean matchY = yr == null || yr.equals("All") || yr.equals(String.valueOf(s.get("year")));
+            boolean matchQ = q.isEmpty() || String.valueOf(s.get("subject_name")).toLowerCase().contains(q);
+            return matchM && matchY && matchQ;
+        }));
+    }
+
+    private VBox getSubjectModalBox() {
+        return modalSubjectForm != null ? modalSubjectForm : modalAddSubject;
+    }
+
+    private void showModal(VBox target) {
+        if (modalOverlay == null || target == null) return;
+        for (Node node : modalOverlay.getChildren()) {
+            boolean show = (node == target);
+            node.setVisible(show);
+            node.setManaged(show);
+        }
+        modalOverlay.setVisible(true);
+        modalOverlay.setManaged(true);
+        modalOverlay.toFront();
+    }
+
+    @FXML
+    public void closeModals() {
+        if (modalOverlay == null) return;
+        modalOverlay.setVisible(false);
+        modalOverlay.setManaged(false);
+        for (Node node : modalOverlay.getChildren()) {
+            node.setVisible(false);
+            node.setManaged(false);
+        }
+    }
+
+    @FXML
+    public void openAddSubjectModal() {
+        isEditSubject = false;
+        if (lblSubjectModalTitle != null) lblSubjectModalTitle.setText("Add Subject");
+        if (txtModalSubName != null) txtModalSubName.clear();
+        if (cbModalSubMajor != null) cbModalSubMajor.setValue(listMajors.getSelectionModel().getSelectedItem());
+        if (cbModalSubCredits != null) cbModalSubCredits.setValue("3");
+        if (cbModalSubYear != null) cbModalSubYear.setValue("1");
+        if (cbModalSubSem != null) cbModalSubSem.setValue("1");
+        showModal(getSubjectModalBox());
+    }
+
+    public void openEditSubjectModal() {
+        isEditSubject = true;
+        if (lblSubjectModalTitle != null) lblSubjectModalTitle.setText("Edit Subject");
+        if (txtModalSubName != null) txtModalSubName.setText(String.valueOf(selectedSubject.get("subject_name")));
+        if (cbModalSubMajor != null) cbModalSubMajor.setValue(String.valueOf(selectedSubject.get("major_name")));
+        if (cbModalSubCredits != null) cbModalSubCredits.setValue(String.valueOf(selectedSubject.get("credits")));
+        if (cbModalSubYear != null) cbModalSubYear.setValue(String.valueOf(selectedSubject.get("year")));
+        if (cbModalSubSem != null) cbModalSubSem.setValue(String.valueOf(selectedSubject.get("semester")));
+        showModal(getSubjectModalBox());
+    }
+
+    @FXML
+    public void openAddMajorModal() {
+        isEditMajor = false;
+        if (lblMajorModalTitle != null) lblMajorModalTitle.setText("Add Major");
+        if (txtModalMajorName != null) txtModalMajorName.clear();
+        showModal(modalMajorForm);
+    }
+
+    @FXML
+    public void openEditMajorModal() {
+        String selected = listMajors.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+        isEditMajor = true;
+        if (lblMajorModalTitle != null) lblMajorModalTitle.setText("Rename Major");
+        if (txtModalMajorName != null) txtModalMajorName.setText(selected);
+        showModal(modalMajorForm);
+    }
+
+    @FXML
+    public void openDeleteMajorModal() {
+        showModal(modalCurriculumDelete);
+    }
+
+    @FXML
+    private void saveSubject() {
+        Integer majorId = majorMap.get(cbModalSubMajor.getValue());
+        if (majorId == null || txtModalSubName.getText().isBlank()) return;
+        int credits = Integer.parseInt(cbModalSubCredits.getValue());
+        int year = Integer.parseInt(cbModalSubYear.getValue());
+        int sem = Integer.parseInt(cbModalSubSem.getValue());
+
+        if (isEditSubject && selectedSubject != null) {
+            adminDAO.updateSubject((int) selectedSubject.get("subject_id"), majorId, txtModalSubName.getText().trim(), credits, year, sem);
+        } else {
+            adminDAO.insertSubject(majorId, txtModalSubName.getText().trim(), credits, year, sem);
+        }
+        loadMajorsAndSubjects();
+        closeModals();
+    }
+
+    @FXML
+    private void saveMajor() {
+        String name = txtModalMajorName.getText().trim();
+        if (name.isEmpty()) return;
+        if (isEditMajor) {
+            String oldName = listMajors.getSelectionModel().getSelectedItem();
+            if (oldName != null) adminDAO.renameMajor(majorMap.get(oldName), name);
+        } else {
+            adminDAO.insertMajor(name);
+        }
+        loadMajorsAndSubjects();
+        closeModals();
+    }
+
+    @FXML
+    private void confirmDeleteCurriculum() {
+        closeModals();
+    }
 }

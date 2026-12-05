@@ -1,92 +1,228 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
-import com.sms.model.Student;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.*;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
+import java.sql.Date;
+import java.util.List;
+import java.util.Map;
 
 public class AdminStudentsController {
-    @FXML private TextField searchField, studentIdField, studentPasswordField, studentNameField, studentPhoneField, studentEmailField, studentYearField, studentSemesterField;
-    @FXML private ComboBox<AdminDAO.MajorRecord> majorFilter, studentMajorCombo;
-    @FXML private ComboBox<String> yearFilter, semesterFilter, studentGenderCombo;
-    @FXML private DatePicker studentDobPicker;
-    @FXML private TableView<Student> studentTable;
-    @FXML private TableColumn<Student,String> idColumn,nameColumn,genderColumn,dobColumn,majorColumn,phoneColumn,emailColumn;
-    @FXML private TableColumn<Student,Integer> yearColumn,semesterColumn;
-    @FXML private TableColumn<Student,String> editColumn,deleteColumn;
 
-    private final AdminDAO dao=new AdminDAO();
-    private Student selected;
-    private boolean loading;
+    private final AdminDAO adminDAO = new AdminDAO();
+    private Map<String, Integer> majorMap;
+    private ObservableList<Map<String, Object>> allStudents;
+    private Map<String, Object> selectedStudent;
+    private boolean isEditMode = false;
 
-    @FXML private void initialize() {
-        idColumn.setCellValueFactory(new PropertyValueFactory<>("studentId"));
-        nameColumn.setCellValueFactory(new PropertyValueFactory<>("fullName"));
-        genderColumn.setCellValueFactory(new PropertyValueFactory<>("gender"));
-        dobColumn.setCellValueFactory(cell->new javafx.beans.property.SimpleStringProperty(DateInputSupport.format(cell.getValue().getDateOfBirth())));
-        majorColumn.setCellValueFactory(new PropertyValueFactory<>("majorName"));
-        yearColumn.setCellValueFactory(new PropertyValueFactory<>("currentYear"));
-        semesterColumn.setCellValueFactory(new PropertyValueFactory<>("currentSemester"));
-        phoneColumn.setCellValueFactory(new PropertyValueFactory<>("phone"));
-        emailColumn.setCellValueFactory(new PropertyValueFactory<>("email"));
-        installRowButton(editColumn,"Edit",this::editStudent);
-        installRowButton(deleteColumn,"Delete",this::deleteStudent);
-        DateInputSupport.configure(studentDobPicker);
-        studentGenderCombo.setItems(FXCollections.observableArrayList("Female","Male","Other"));
-        yearFilter.setItems(FXCollections.observableArrayList("All years","1","2","3","4"));yearFilter.getSelectionModel().selectFirst();
-        semesterFilter.setItems(FXCollections.observableArrayList("All semesters","1","2"));semesterFilter.getSelectionModel().selectFirst();
-        searchField.textProperty().addListener((o,a,b)->refreshTable());
-        majorFilter.valueProperty().addListener((o,a,b)->refreshTable());
-        yearFilter.valueProperty().addListener((o,a,b)->refreshTable());
-        semesterFilter.valueProperty().addListener((o,a,b)->refreshTable());
-        studentTable.getSelectionModel().selectedItemProperty().addListener((o,a,s)->{if(s!=null)editStudent(s);});
-        refresh();
+    @FXML private StackPane modalOverlay;
+    @FXML private VBox modalStudentForm, modalResetPassword, modalDeleteConfirm;
+    @FXML private Label lblStudentModalTitle, lblResetTarget, lblStuCount;
+
+    @FXML private TableView<Map<String, Object>> tblStudents;
+    @FXML private TableColumn<Map<String, Object>, String> colStuId, colStuName, colStuGender, colStuDob, colStuMajor, colStuYear, colStuSem, colStuPhone;
+    @FXML private TableColumn<Map<String, Object>, Void> colStuActions;
+
+    @FXML private TextField txtSearchStudent, txtModalStuId, txtModalStuName, txtModalStuPhone, txtModalStuEmail;
+    @FXML private ComboBox<String> cbStuMajor, cbStuYear, cbStuSem, cbModalStuGender, cbModalStuMajor, cbModalStuYear, cbModalStuSem;
+    @FXML private DatePicker dpModalStuDob;
+    @FXML private PasswordField txtModalStuPass, txtNewPass, txtConfirmPass;
+
+    @FXML
+    public void initialize() {
+        majorMap = adminDAO.getMajorMap();
+        ObservableList<String> majors = FXCollections.observableArrayList(majorMap.keySet());
+        cbStuMajor.setItems(majors);
+        cbModalStuMajor.setItems(majors);
+
+        cbModalStuGender.setItems(FXCollections.observableArrayList("Male", "Female"));
+        cbStuYear.setItems(FXCollections.observableArrayList("1", "2", "3", "4"));
+        cbModalStuYear.setItems(FXCollections.observableArrayList("1", "2", "3", "4"));
+        cbStuSem.setItems(FXCollections.observableArrayList("1", "2"));
+        cbModalStuSem.setItems(FXCollections.observableArrayList("1", "2"));
+
+        colStuId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("student_id"))));
+        colStuName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
+        colStuGender.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("gender"))));
+        colStuDob.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("date_of_birth"))));
+        colStuMajor.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
+        colStuYear.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("current_year"))));
+        colStuSem.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("current_semester"))));
+        colStuPhone.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("phone"))));
+
+        colStuActions.setCellFactory(col -> new TableCell<>() {
+            private final Button btnEdit = new Button("Edit");
+            private final Button btnPass = new Button("Pass");
+            private final Button btnDel  = new Button("Del");
+            private final HBox box = new HBox(5, btnEdit, btnPass, btnDel);
+
+            {
+                btnEdit.getStyleClass().add("table-action-btn");
+                btnPass.getStyleClass().add("table-action-btn");
+                btnDel.getStyleClass().add("table-danger-btn");
+
+                btnEdit.setOnAction(e -> { selectedStudent = getTableView().getItems().get(getIndex()); openEditStudentModal(); });
+                btnPass.setOnAction(e -> { selectedStudent = getTableView().getItems().get(getIndex()); openResetPasswordModal(); });
+                btnDel.setOnAction(e ->  { selectedStudent = getTableView().getItems().get(getIndex()); openDeleteConfirmModal(); });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : box);
+            }
+        });
+
+        txtSearchStudent.textProperty().addListener((obs, o, n) -> applyFilters());
+        cbStuMajor.setOnAction(e -> applyFilters());
+        cbStuYear.setOnAction(e -> applyFilters());
+        cbStuSem.setOnAction(e -> applyFilters());
+
+        loadStudentsTable();
     }
 
-    public void refresh() {
-        loading=true;
+    private void loadStudentsTable() {
+        allStudents = adminDAO.getAllStudents();
+        applyFilters();
+    }
+
+    private void applyFilters() {
+        String q = txtSearchStudent.getText() == null ? "" : txtSearchStudent.getText().toLowerCase().trim();
+        String maj = cbStuMajor.getValue();
+        String yr = cbStuYear.getValue();
+        String sem = cbStuSem.getValue();
+
+        ObservableList<Map<String, Object>> filtered = allStudents.filtered(s -> {
+            boolean matchQ = q.isEmpty()
+                    || String.valueOf(s.get("student_id")).toLowerCase().contains(q)
+                    || String.valueOf(s.get("full_name")).toLowerCase().contains(q);
+            boolean matchM = maj == null || maj.equals(String.valueOf(s.get("major_name")));
+            boolean matchY = yr == null || yr.equals(String.valueOf(s.get("current_year")));
+            boolean matchS = sem == null || sem.equals(String.valueOf(s.get("current_semester")));
+            return matchQ && matchM && matchY && matchS;
+        });
+
+        tblStudents.setItems(filtered);
+        lblStuCount.setText("Showing " + filtered.size() + " of " + allStudents.size() + " students");
+    }
+
+    @FXML
+    private void clearFilters() {
+        txtSearchStudent.clear();
+        cbStuMajor.setValue(null);
+        cbStuYear.setValue(null);
+        cbStuSem.setValue(null);
+        applyFilters();
+    }
+
+    private void showModal(VBox target) {
+        for (VBox m : List.of(modalStudentForm, modalResetPassword, modalDeleteConfirm)) {
+            m.setVisible(m == target);
+        }
+        modalOverlay.setVisible(true);
+    }
+
+    @FXML
+    public void closeModals() {
+        modalOverlay.setVisible(false);
+        for (VBox m : List.of(modalStudentForm, modalResetPassword, modalDeleteConfirm)) {
+            m.setVisible(false);
+        }
+    }
+
+    @FXML
+    public void openAddStudentModal() {
+        isEditMode = false;
+        lblStudentModalTitle.setText("Add Student");
         try {
-            var majors=FXCollections.<AdminDAO.MajorRecord>observableArrayList();
-            majors.add(new AdminDAO.MajorRecord(0,"All majors"));majors.addAll(dao.getMajors());
-            majorFilter.setItems(majors);majorFilter.getSelectionModel().selectFirst();
-            studentMajorCombo.setItems(FXCollections.observableArrayList(dao.getMajors()));
-        } catch(Exception e){error("Could not load student filters",e);} finally {loading=false;}
-        refreshTable();
+            txtModalStuId.setText(adminDAO.getNextStudentId());
+        } catch (IllegalStateException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
+            alert.setHeaderText("Could not create student ID");
+            alert.showAndWait();
+            return;
+        }
+        txtModalStuId.setEditable(false);
+        txtModalStuName.clear();
+        txtModalStuPhone.clear();
+        txtModalStuEmail.clear();
+        txtModalStuPass.clear();
+        txtModalStuPass.setDisable(false);
+        cbModalStuGender.setValue(null);
+        cbModalStuMajor.setValue(null);
+        cbModalStuYear.setValue("1");
+        cbModalStuSem.setValue("1");
+        dpModalStuDob.setValue(null);
+        showModal(modalStudentForm);
     }
 
-    private void refreshTable(){if(loading||studentTable==null)return;try{
-        AdminDAO.MajorRecord m=majorFilter.getValue();Integer major=m==null||m.getMajorId()==0?null:m.getMajorId();
-        studentTable.setItems(FXCollections.observableArrayList(dao.getStudents(searchField.getText(),major,numberFilter(yearFilter.getValue()),numberFilter(semesterFilter.getValue()))));
-    }catch(Exception e){error("Could not load student records",e);}}
-    private Integer numberFilter(String value){return value==null||value.startsWith("All")?null:Integer.valueOf(value);}
-
-    public void prepareNewStudent(){clearForm();studentIdField.requestFocus();}
-    @FXML private void handleAdd(){try{
-        Student s=readForm();String password=required(studentPasswordField,"Initial password");dao.addStudent(s,password);clearForm();refreshTable();info("Student account created. Username is the student ID.");
-    }catch(IllegalArgumentException e){warning(e.getMessage());}catch(Exception e){error("Could not create student. Check the student ID, password, and selected major.",e);}}
-    @FXML private void handleSave(){if(selected==null){warning("Choose Edit for a student first.");return;}try{
-        Student s=readForm();s.setStudentId(selected.getStudentId());s.setUserId(selected.getUserId());dao.updateStudent(s,studentPasswordField.getText());clearForm();refreshTable();info("Student record saved.");
-    }catch(IllegalArgumentException e){warning(e.getMessage());}catch(Exception e){error("Could not save student record.",e);}}
-    @FXML private void handleClear(){clearForm();studentTable.getSelectionModel().clearSelection();}
-
-    private Student readForm(){String id=required(studentIdField,"Student ID"),name=required(studentNameField,"Full name");
-        AdminDAO.MajorRecord major=studentMajorCombo.getValue();if(major==null)throw new IllegalArgumentException("Select a major.");
-        int year=number(studentYearField,"Year",1,4),sem=number(studentSemesterField,"Semester",1,2);LocalDate dob;
-        try{dob=DateInputSupport.read(studentDobPicker);}catch(DateTimeParseException e){throw new IllegalArgumentException("Enter a valid date as dd/MM/yyyy, such as 21/03/2005.");}
-        Student s=new Student();s.setStudentId(id);s.setFullName(name);s.setMajorId(major.getMajorId());s.setMajorName(major.getMajorName());s.setDateOfBirth(dob);s.setGender(studentGenderCombo.getValue());s.setPhone(studentPhoneField.getText().trim());s.setEmail(studentEmailField.getText().trim());s.setCurrentYear(year);s.setCurrentSemester(sem);return s;
+    public void openEditStudentModal() {
+        isEditMode = true;
+        lblStudentModalTitle.setText("Edit Student");
+        txtModalStuId.setText(String.valueOf(selectedStudent.get("student_id")));
+        txtModalStuId.setEditable(false);
+        txtModalStuName.setText(String.valueOf(selectedStudent.get("full_name")));
+        cbModalStuGender.setValue(String.valueOf(selectedStudent.get("gender")));
+        Date dob = (Date) selectedStudent.get("date_of_birth");
+        dpModalStuDob.setValue(dob != null ? dob.toLocalDate() : null);
+        txtModalStuPhone.setText(String.valueOf(selectedStudent.get("phone")));
+        txtModalStuEmail.setText(String.valueOf(selectedStudent.get("email")));
+        cbModalStuMajor.setValue(String.valueOf(selectedStudent.get("major_name")));
+        cbModalStuYear.setValue(String.valueOf(selectedStudent.get("current_year")));
+        cbModalStuSem.setValue(String.valueOf(selectedStudent.get("current_semester")));
+        txtModalStuPass.clear();
+        txtModalStuPass.setDisable(true);
+        showModal(modalStudentForm);
     }
-    private void editStudent(Student s){selected=s;studentIdField.setText(s.getStudentId());studentIdField.setDisable(true);studentPasswordField.clear();studentPasswordField.setPromptText("Leave blank to keep password");studentNameField.setText(s.getFullName());studentMajorCombo.getItems().stream().filter(m->m.getMajorId()==s.getMajorId()).findFirst().ifPresent(studentMajorCombo::setValue);studentDobPicker.setValue(s.getDateOfBirth());studentGenderCombo.setValue(s.getGender());studentPhoneField.setText(s.getPhone());studentEmailField.setText(s.getEmail());studentYearField.setText(String.valueOf(s.getCurrentYear()));studentSemesterField.setText(String.valueOf(s.getCurrentSemester()));}
-    private void deleteStudent(Student s){Alert confirm=new Alert(Alert.AlertType.CONFIRMATION,"Delete "+s.getFullName()+"? Their login, scores, and semester results will also be deleted.");confirm.setHeaderText("Delete student");if(confirm.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.OK)return;try{dao.deleteStudent(s.getStudentId());if(selected==s)clearForm();refreshTable();}catch(Exception e){error("Could not delete student",e);}}
-    private void clearForm(){selected=null;studentTable.getSelectionModel().clearSelection();studentIdField.clear();studentIdField.setDisable(false);studentPasswordField.clear();studentPasswordField.setPromptText("Required for new student; otherwise optional reset");studentNameField.clear();studentMajorCombo.getSelectionModel().clearSelection();studentDobPicker.setValue(null);studentGenderCombo.getSelectionModel().clearSelection();studentPhoneField.clear();studentEmailField.clear();studentYearField.setText("1");studentSemesterField.setText("1");}
-    private void installRowButton(TableColumn<Student,String> col,String title,java.util.function.Consumer<Student> action){col.setCellFactory(c->new TableCell<>(){private final Button b=new Button(title);{b.getStyleClass().add(title.equals("Delete")?"danger-button":"secondary-button");b.setOnAction(e->{Student s=getTableView().getItems().get(getIndex());action.accept(s);});}@Override protected void updateItem(String item,boolean empty){super.updateItem(item,empty);setGraphic(empty?null:b);}});}
-    private int number(TextField f,String label,int min,int max){try{int n=Integer.parseInt(f.getText().trim());if(n<min||n>max)throw new NumberFormatException();return n;}catch(Exception e){throw new IllegalArgumentException(label+" must be between "+min+" and "+max+".");}}
-    private String required(TextField f,String name){String s=f.getText()==null?"":f.getText().trim();if(s.isEmpty())throw new IllegalArgumentException(name+" is required.");return s;}
-    private void info(String m){Alert a=new Alert(Alert.AlertType.INFORMATION,m);a.setHeaderText(null);a.showAndWait();}
-    private void warning(String m){Alert a=new Alert(Alert.AlertType.WARNING,m);a.setHeaderText("Check the form");a.showAndWait();}
-    private void error(String m,Exception e){Alert a=new Alert(Alert.AlertType.ERROR,m+"\n"+e.getMessage());a.setHeaderText("Student action failed");a.showAndWait();}
-}
+
+    public void openResetPasswordModal() {
+        lblResetTarget.setText("Student: " + selectedStudent.get("student_id") + " - " + selectedStudent.get("full_name"));
+        txtNewPass.clear();
+        txtConfirmPass.clear();
+        showModal(modalResetPassword);
+    }
+
+    public void openDeleteConfirmModal() {
+        showModal(modalDeleteConfirm);
+    }
+
+    @FXML
+    private void saveStudent() {
+        Integer majorId = majorMap.get(cbModalStuMajor.getValue());
+        if (majorId == null) return;
+        int year = Integer.parseInt(cbModalStuYear.getValue());
+        int sem = Integer.parseInt(cbModalStuSem.getValue());
+
+        if (isEditMode) {
+            adminDAO.updateStudent(txtModalStuId.getText(), txtModalStuName.getText(), cbModalStuGender.getValue(),
+                    dpModalStuDob.getValue(), majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText());
+        } else {
+            adminDAO.insertStudent(txtModalStuId.getText(), txtModalStuName.getText(), cbModalStuGender.getValue(),
+                    dpModalStuDob.getValue(), majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText(), txtModalStuPass.getText());
+        }
+        loadStudentsTable();
+        closeModals();
+    }
+
+    @FXML
+    private void saveResetPassword() {
+        if (selectedStudent != null && txtNewPass.getText().equals(txtConfirmPass.getText())) {
+            adminDAO.resetUserPassword((int) selectedStudent.get("user_id"), txtNewPass.getText());
+            closeModals();
+        }
+    }
+
+    @FXML
+    private void confirmDeleteStudent() {
+        if (selectedStudent != null) {
+            adminDAO.deleteStudent(String.valueOf(selectedStudent.get("student_id")), (int) selectedStudent.get("user_id"));
+            loadStudentsTable();
+        }
+        closeModals();
+    }
+    }
