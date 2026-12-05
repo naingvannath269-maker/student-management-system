@@ -43,13 +43,14 @@ public class TeacherDAO {
 				COUNT(DISTINCT sc.student_id) AS graded_students
 				FROM subjects sub 
 				JOIN teacher_subjects ts ON sub.subject_id = ts.subject_id
-				JOIN majors m ON sub.major_id = m.major_id
-				LEFT JOIN students st ON st.major_id = sub.major_id
+				JOIN subject_majors sm ON sm.subject_id = sub.subject_id
+				JOIN majors m ON sm.major_id = m.major_id
+				LEFT JOIN students st ON st.major_id = sm.major_id
 					AND st.current_year = sub.year AND st.current_semester=sub.semester
 				LEFT JOIN scores sc ON sc.subject_id = sub.subject_id
 					AND sc.student_id = st.student_id AND sc.year = sub.year AND sc.semester=sub.semester
 				WHERE ts.teacher_id=?
-				GROUP BY sub.subject_id, sub.subject_name, m.major_name,sub.credits, sub.year,sub.semester
+				GROUP BY sub.subject_id, sub.subject_name, m.major_id, m.major_name,sub.credits, sub.year,sub.semester
 				ORDER BY sub.year, sub.semester, sub.subject_name
 				""";
 		
@@ -143,7 +144,10 @@ ps.executeUpdate();
             JOIN majors m ON st.major_id = m.major_id
             LEFT JOIN scores sc ON st.student_id = sc.student_id
                 AND sc.subject_id = ? AND sc.year = ? AND sc.semester = ?
-            WHERE m.major_name = ? AND st.current_year = ? AND st.current_semester = ?
+            WHERE EXISTS (
+                SELECT 1 FROM subject_majors sm
+                WHERE sm.subject_id = ? AND sm.major_id = st.major_id
+            ) AND m.major_name = ? AND st.current_year = ? AND st.current_semester = ?
             ORDER BY st.student_id
         """;
 
@@ -152,9 +156,10 @@ ps.executeUpdate();
             ps.setInt(1, subjectId);
             ps.setInt(2, year);
             ps.setInt(3, semester);
-            ps.setString(4, majorName);
-            ps.setInt(5, year);
-            ps.setInt(6, semester);
+            ps.setInt(4, subjectId);
+            ps.setString(5, majorName);
+            ps.setInt(6, year);
+            ps.setInt(7, semester);
 
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {

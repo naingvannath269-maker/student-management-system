@@ -10,43 +10,52 @@
 
     <!-- MAIN PAGE -->
     <VBox spacing="14.0">
-        <HBox alignment="CENTER_LEFT">
-            <Label text="Students" styleClass="page-title"/>
+
+        <!-- Page header -->
+        <HBox alignment="CENTER_LEFT" spacing="14.0">
+            <VBox spacing="3.0">
+                <Label text="Students" styleClass="page-title"/>
+                <Label text="Search, filter, and manage student records and account access." styleClass="page-subtitle"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="+ Add Student" onAction="#openAddStudentModal" styleClass="primary-btn"/>
+            <Button text="+  Add Student" onAction="#openAddStudentModal" styleClass="primary-btn"/>
         </HBox>
 
+        <!-- Filter bar -->
         <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="card-panel">
             <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
-            <TextField fx:id="txtSearchStudent" promptText="Search by ID or name..." prefWidth="260" styleClass="light-input"/>
-            <ComboBox fx:id="cbStuMajor" promptText="Major" styleClass="light-input"/>
-            <ComboBox fx:id="cbStuYear" promptText="Year" styleClass="light-input"/>
-            <ComboBox fx:id="cbStuSem" promptText="Semester" styleClass="light-input"/>
+            <Label text="Filters" styleClass="field-caption"/>
+            <TextField fx:id="txtSearchStudent" promptText="Search by student ID or name..."
+                       HBox.hgrow="ALWAYS" styleClass="light-input"/>
+            <ComboBox fx:id="cbStuMajor" promptText="All majors" prefWidth="150.0" styleClass="light-input"/>
+            <ComboBox fx:id="cbStuYear" promptText="All years" prefWidth="110.0" styleClass="light-input"/>
+            <ComboBox fx:id="cbStuSem" promptText="All semesters" prefWidth="125.0" styleClass="light-input"/>
             <Button text="Clear" onAction="#clearFilters" styleClass="secondary-btn"/>
         </HBox>
 
+        <!-- Student table -->
         <TableView fx:id="tblStudents" VBox.vgrow="ALWAYS" styleClass="light-table">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+            </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colStuId" prefWidth="85" text="ID"/>
-                <TableColumn fx:id="colStuName" prefWidth="180" text="FULL NAME"/>
-                <TableColumn fx:id="colStuGender" prefWidth="75" text="GENDER"/>
-                <TableColumn fx:id="colStuDob" prefWidth="105" text="DOB"/>
-                <TableColumn fx:id="colStuMajor" prefWidth="95" text="MAJOR"/>
-                <TableColumn fx:id="colStuYear" prefWidth="65" text="YEAR"/>
-                <TableColumn fx:id="colStuSem" prefWidth="65" text="SEM"/>
-                <TableColumn fx:id="colStuPhone" prefWidth="120" text="PHONE"/>
-                <TableColumn fx:id="colStuActions" prefWidth="150" text="ACTIONS"/>
+                <TableColumn fx:id="colStuId" prefWidth="100" minWidth="90" text="STUDENT ID"/>
+                <TableColumn fx:id="colStuName" prefWidth="160" minWidth="120" text="FULL NAME"/>
+                <TableColumn fx:id="colStuGender" prefWidth="80" minWidth="75" text="GENDER"/>
+                <TableColumn fx:id="colStuDob" prefWidth="100" minWidth="90" text="DOB"/>
+                <TableColumn fx:id="colStuMajor" prefWidth="95" minWidth="80" text="MAJOR"/>
+                <TableColumn fx:id="colStuYear" prefWidth="60" minWidth="55" text="YEAR"/>
+                <TableColumn fx:id="colStuSem" prefWidth="60" minWidth="55" text="SEM"/>
+                <TableColumn fx:id="colStuPhone" prefWidth="115" minWidth="95" text="PHONE"/>
+                <TableColumn fx:id="colStuActions" prefWidth="195" minWidth="190" text="ACTIONS"/>
             </columns>
+            <placeholder>
+                <Label text="No students match your filters" styleClass="table-empty-text"/>
+            </placeholder>
         </TableView>
 
         <HBox alignment="CENTER_LEFT">
             <Label fx:id="lblStuCount" text="Showing 1-10 of 1,240" styleClass="muted-small"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <HBox spacing="6.0">
-                <Button text="‹ Prev" styleClass="secondary-btn"/>
-                <Button text="1" styleClass="primary-btn"/>
-                <Button text="Next ›" styleClass="secondary-btn"/>
-            </HBox>
         </HBox>
     </VBox>
 
@@ -54,18 +63,21 @@
     <StackPane fx:id="modalOverlay" visible="false" styleClass="modal-backdrop">
 
         <!-- Modal 1: Add / Edit Student -->
-        <VBox fx:id="modalStudentForm" visible="false" maxWidth="420.0" maxHeight="440.0" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalStudentForm" visible="false" maxWidth="430.0" maxHeight="470.0" spacing="11.0" styleClass="modal-card">
             <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
             <HBox alignment="CENTER_LEFT">
-                <Label fx:id="lblStudentModalTitle" text="Add Student" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label fx:id="lblStudentModalTitle" text="Add Student" styleClass="section-title"/>
+                    <Label text="Fill in the student's details below." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="✕" onAction="#closeModals" styleClass="secondary-btn"/>
+                <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
-            <TextField fx:id="txtModalStuId" promptText="Student ID (e.g. S1045)" styleClass="light-input"/>
+            <TextField fx:id="txtModalStuId" promptText="Student ID (e.g. STU-001)" styleClass="light-input"/>
             <TextField fx:id="txtModalStuName" promptText="Full Name" styleClass="light-input"/>
             <HBox spacing="10.0">
                 <ComboBox fx:id="cbModalStuGender" promptText="Gender" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="light-input"/>
-                <DatePicker fx:id="dpModalStuDob" promptText="DOB" HBox.hgrow="ALWAYS" styleClass="light-input"/>
+                <DatePicker fx:id="dpModalStuDob" promptText="DD/MM/YYYY" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="light-input"/>
             </HBox>
             <HBox spacing="10.0">
                 <TextField fx:id="txtModalStuPhone" promptText="Phone" HBox.hgrow="ALWAYS" styleClass="light-input"/>
@@ -74,40 +86,44 @@
             <HBox spacing="8.0">
                 <ComboBox fx:id="cbModalStuMajor" promptText="Major" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="light-input"/>
                 <ComboBox fx:id="cbModalStuYear" promptText="Year" prefWidth="90" styleClass="light-input"/>
-                <ComboBox fx:id="cbModalStuSem" promptText="Sem" prefWidth="90" styleClass="light-input"/>
+                <ComboBox fx:id="cbModalStuSem" promptText="Sem" prefWidth="85" styleClass="light-input"/>
             </HBox>
-            <PasswordField fx:id="txtModalStuPass" promptText="Initial Password" styleClass="light-input"/>
-            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+            <PasswordField fx:id="txtModalStuPass" promptText="Initial password" styleClass="light-input"/>
+            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Save" onAction="#saveStudent" styleClass="primary-btn"/>
+                <Button text="Save Student" onAction="#saveStudent" styleClass="primary-btn"/>
             </HBox>
         </VBox>
 
         <!-- Modal 2: Reset Password -->
-        <VBox fx:id="modalResetPassword" visible="false" maxWidth="360.0" maxHeight="260.0" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalResetPassword" visible="false" maxWidth="380.0" spacing="12.0" styleClass="modal-card">
             <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
             <HBox alignment="CENTER_LEFT">
-                <Label text="Reset Password" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label text="Reset Password" styleClass="section-title"/>
+                    <Label text="Choose a new password for this student." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="✕" onAction="#closeModals" styleClass="secondary-btn"/>
+                <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
             <Label fx:id="lblResetTarget" text="Student: S1042" styleClass="muted-small"/>
             <PasswordField fx:id="txtNewPass" promptText="New password" styleClass="light-input"/>
             <PasswordField fx:id="txtConfirmPass" promptText="Confirm password" styleClass="light-input"/>
-            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Save" onAction="#saveResetPassword" styleClass="primary-btn"/>
+                <Button text="Save Password" onAction="#saveResetPassword" styleClass="primary-btn"/>
             </HBox>
         </VBox>
 
         <!-- Modal 3: Delete Confirm -->
-        <VBox fx:id="modalDeleteConfirm" visible="false" maxWidth="350.0" maxHeight="210.0" spacing="14.0" styleClass="modal-card">
+        <VBox fx:id="modalDeleteConfirm" visible="false" maxWidth="380.0" spacing="14.0" styleClass="modal-card">
             <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
             <Label text="Delete Student?" styleClass="section-title"/>
-            <Label text="This also removes all scores &amp; academic results for this student." wrapText="true" styleClass="muted-small"/>
-            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+            <Label text="This also removes all scores and academic results for this student. This action cannot be undone."
+                   wrapText="true" styleClass="muted-small"/>
+            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Delete" onAction="#confirmDeleteStudent" styleClass="danger-btn"/>
+                <Button text="Delete Student" onAction="#confirmDeleteStudent" styleClass="danger-btn"/>
             </HBox>
         </VBox>
     </StackPane>

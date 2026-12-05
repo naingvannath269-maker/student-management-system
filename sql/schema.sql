@@ -29,7 +29,7 @@ CREATE SEQUENCE student_id_seq START WITH 1;
 
 CREATE TABLE students (
     student_id VARCHAR(20) PRIMARY KEY
-        DEFAULT ('S' || LPAD(nextval('student_id_seq')::text, 3, '0')),
+        DEFAULT ('STU-' || LPAD(nextval('student_id_seq')::text, 3, '0')),
     user_id INT UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
     major_id INT REFERENCES majors(major_id),
     full_name VARCHAR(100) NOT NULL,
@@ -49,6 +49,13 @@ CREATE TABLE subjects (
     credits INT NOT NULL,
     year INT NOT NULL,
     semester INT NOT NULL
+);
+
+-- A subject may be shared by any number of majors.
+CREATE TABLE subject_majors (
+    subject_id INT NOT NULL REFERENCES subjects(subject_id) ON DELETE CASCADE,
+    major_id INT NOT NULL REFERENCES majors(major_id) ON DELETE CASCADE,
+    PRIMARY KEY (subject_id, major_id)
 );
 
 -- 6. TEACHER_SUBJECTS (Many-to-Many Junction)
@@ -120,8 +127,8 @@ INSERT INTO students (student_id, user_id, major_id, full_name, date_of_birth, g
 -- Continue after any explicitly inserted sample IDs.
 SELECT setval(
     'student_id_seq',
-    COALESCE((SELECT MAX(substring(student_id FROM 2)::BIGINT)
-              FROM students WHERE student_id ~ '^S[0-9]+$'), 0) + 1,
+    COALESCE((SELECT MAX(substring(student_id FROM '[0-9]+$')::BIGINT)
+              FROM students WHERE student_id ~ '^(STU-|S)[0-9]+$'), 0) + 1,
     false
 );
 
@@ -130,6 +137,9 @@ INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES
 (1, 'Java Programming', 4, 1, 1),      -- subject_id = 1
 (1, 'Database Systems', 3, 1, 1),      -- subject_id = 2
 (2, 'Web Development', 3, 1, 1);       -- subject_id = 3
+
+INSERT INTO subject_majors (subject_id, major_id)
+SELECT subject_id, major_id FROM subjects WHERE major_id IS NOT NULL;
 
 -- 6. TEACHER_SUBJECTS (Assign subjects to teachers)
 INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES 

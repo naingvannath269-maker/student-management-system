@@ -55,11 +55,11 @@
                 <Region prefHeight="15"/>
 
                 <VBox spacing="8" maxWidth="300">
-                    <Label text="Username"
+                    <Label text="Username / ID"
                            styleClass="field-label"/>
 
                     <TextField fx:id="txtUsername"
-                               promptText="Enter your username"
+                               promptText="Enter your username or ID"
                                prefHeight="42"
                                maxWidth="300"
                                styleClass="input-field"/>

@@ -160,9 +160,10 @@ public class ScoreDAO {
 
     public List<TeachingSubject> getAssignedSubjects(int teacherId) throws SQLException {
         List<TeachingSubject> subjects = new ArrayList<>();
-        String sql = "SELECT s.subject_id,s.subject_name,s.major_id,COALESCE(m.major_name,'Unassigned') major_name," +
+        String sql = "SELECT s.subject_id,s.subject_name,sm.major_id,m.major_name," +
                 "s.credits,s.year,s.semester FROM teacher_subjects ts JOIN subjects s ON s.subject_id=ts.subject_id " +
-                "LEFT JOIN majors m ON m.major_id=s.major_id WHERE ts.teacher_id=? ORDER BY s.year,s.semester,s.subject_name";
+                "JOIN subject_majors sm ON sm.subject_id=s.subject_id JOIN majors m ON m.major_id=sm.major_id " +
+                "WHERE ts.teacher_id=? ORDER BY s.year,s.semester,s.subject_name,m.major_name";
         try (Connection c = DatabaseConnection.getConnection(); PreparedStatement p = c.prepareStatement(sql)) {
             p.setInt(1, teacherId);
             try (ResultSet r = p.executeQuery()) {
@@ -202,11 +203,11 @@ public class ScoreDAO {
             p.setString(1,studentId);try(ResultSet r=p.executeQuery()){if(!r.next())return;majorId=r.getInt(1);}
         }
         int expected;
-        try(PreparedStatement p=conn.prepareStatement("SELECT COUNT(*) FROM subjects WHERE major_id=? AND year=? AND semester=?")) {
+        try(PreparedStatement p=conn.prepareStatement("SELECT COUNT(*) FROM subject_majors sm JOIN subjects s ON s.subject_id=sm.subject_id WHERE sm.major_id=? AND s.year=? AND s.semester=?")) {
             p.setInt(1,majorId);p.setInt(2,year);p.setInt(3,semester);try(ResultSet r=p.executeQuery()){r.next();expected=r.getInt(1);}
         }
         int scored=0;int failures=0;double creditSum=0,weightedAverage=0,weightedGpa=0;
-        String q="SELECT sc.total_score,sc.letter_grade,sc.result,s.credits FROM scores sc JOIN subjects s ON s.subject_id=sc.subject_id WHERE sc.student_id=? AND sc.year=? AND sc.semester=? AND s.major_id=?";
+        String q="SELECT sc.total_score,sc.letter_grade,sc.result,s.credits FROM scores sc JOIN subjects s ON s.subject_id=sc.subject_id JOIN subject_majors sm ON sm.subject_id=s.subject_id WHERE sc.student_id=? AND sc.year=? AND sc.semester=? AND sm.major_id=?";
         try(PreparedStatement p=conn.prepareStatement(q)) {
             p.setString(1,studentId);p.setInt(2,year);p.setInt(3,semester);p.setInt(4,majorId);
             try(ResultSet r=p.executeQuery()){while(r.next()){scored++;int cr=Math.max(1,r.getInt("credits"));creditSum+=cr;weightedAverage+=r.getDouble("total_score")*cr;weightedGpa+=Grade.gradePoint(r.getString("letter_grade"))*cr;if(!"PASS".equalsIgnoreCase(r.getString("result")))failures++;}}

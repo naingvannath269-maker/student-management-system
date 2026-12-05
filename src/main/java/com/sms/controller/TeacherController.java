@@ -5,6 +5,7 @@ import com.sms.dao.TeacherDAO;
 import com.sms.model.Score;
 import com.sms.model.Teacher;
 import com.sms.model.TeacherSubject;
+import com.sms.util.IdFormat;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -92,7 +93,7 @@ public class TeacherController {
 
         // 2. Enter Grades Inline Editable Table
         colNo.setCellValueFactory(d -> new SimpleIntegerProperty(d.getValue().rowNum));
-        colStId.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().studentId));
+        colStId.setCellValueFactory(d -> new SimpleStringProperty(IdFormat.student(d.getValue().studentId)));
         colStName.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().studentName));
 
         colAtt.setCellFactory(c -> createScoreInputCell(10.0, r -> r.att, (r, v) -> r.att = v));
@@ -184,7 +185,7 @@ public class TeacherController {
 
                 lblProfAvatar.setText(getInitials(name));
                 lblProfCardName.setText(name);
-                lblProfTeacherId.setText(String.valueOf(currentTeacher.getTeacherId()));
+                lblProfTeacherId.setText(IdFormat.teacher(currentTeacher.getTeacherId()));
                 lblProfUserId.setText(String.valueOf(currentTeacher.getUserId()));
                 handleResetProfile();
 

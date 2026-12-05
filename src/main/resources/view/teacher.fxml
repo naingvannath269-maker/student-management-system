@@ -225,7 +225,7 @@
                             <Label text="Teacher" styleClass="muted-small"/>
                         </VBox>
                         <Separator/>
-                        <HBox><Label text="Teacher ID" styleClass="muted-small"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblProfTeacherId" text="1" styleClass="field-value"/></HBox>
+                        <HBox><Label text="Teacher ID" styleClass="muted-small"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblProfTeacherId" text="TCH-001" styleClass="field-value"/></HBox>
                         <HBox><Label text="User ID" styleClass="muted-small"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblProfUserId" text="1" styleClass="field-value"/></HBox>
                     </VBox>
 

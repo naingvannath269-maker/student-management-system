@@ -92,7 +92,7 @@ public final class TranscriptPdfExporter {
         PdfPTable info = new PdfPTable(new float[] {3f, 2f});
         info.setWidthPercentage(100);
         info.addCell(plainCell("Name : " + safe(student.getFullName()), LABEL, Element.ALIGN_LEFT));
-        info.addCell(plainCell("ID : " + safe(student.getStudentId()), LABEL, Element.ALIGN_RIGHT));
+        info.addCell(plainCell("ID : " + safe(IdFormat.student(student.getStudentId())), LABEL, Element.ALIGN_RIGHT));
         info.addCell(plainCell("Major : " + safe(student.getMajorName()), TEXT, Element.ALIGN_LEFT));
         info.addCell(plainCell("Current term : Year " + student.getCurrentYear()
                 + ", Semester " + student.getCurrentSemester(), TEXT, Element.ALIGN_RIGHT));

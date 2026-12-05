@@ -10,42 +10,87 @@
 
     <!-- MAIN PAGE -->
     <VBox spacing="14.0">
-        <Label text="Promotions &amp; Academic Standing" styleClass="page-title"/>
 
+        <!-- Page header -->
+        <VBox spacing="3.0">
+            <Label text="Promotions &amp; Academic Standing" styleClass="page-title"/>
+            <Label text="Review semester results and move students to their next term." styleClass="page-subtitle"/>
+        </VBox>
+
+        <!-- Filters -->
         <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="card-panel">
-            <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
-            <Label text="Term:" styleClass="field-caption"/>
-            <ComboBox fx:id="cbPromYear" promptText="Year 1" styleClass="light-input"/>
-            <ComboBox fx:id="cbPromSem" promptText="Semester 1" styleClass="light-input"/>
-            <Label text="Status:" styleClass="field-caption"/>
-            <ComboBox fx:id="cbPromStatus" promptText="All" styleClass="light-input"/>
-            <ComboBox fx:id="cbPromMajor" promptText="Major" styleClass="light-input"/>
+            <padding><Insets top="12" right="16" bottom="12" left="16"/></padding>
+            <Label text="Year" styleClass="field-caption"/>
+            <ComboBox fx:id="cbPromYear" promptText="Year 1" prefWidth="90.0" styleClass="light-input"/>
+            <Label text="Semester" styleClass="field-caption"/>
+            <ComboBox fx:id="cbPromSem" promptText="Semester 1" prefWidth="105.0" styleClass="light-input"/>
+            <Label text="Status" styleClass="field-caption"/>
+            <ComboBox fx:id="cbPromStatus" promptText="All" prefWidth="130.0" styleClass="light-input"/>
+            <Label text="Major" styleClass="field-caption"/>
+            <ComboBox fx:id="cbPromMajor" promptText="All majors" prefWidth="155.0" styleClass="light-input"/>
+            <Region HBox.hgrow="ALWAYS"/>
             <Button text="Apply" onAction="#applyFilter" styleClass="primary-btn"/>
         </HBox>
 
-        <HBox spacing="24.0" alignment="CENTER_LEFT" styleClass="card-panel">
-            <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
-            <Label fx:id="lblPromSummary" text="Summary:   Passed 0   |   Failed 0   |   In Progress 0" styleClass="section-title"/>
+        <!-- Summary -->
+        <HBox spacing="14.0">
+            <HBox spacing="12.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="summary-card, summary-passed">
+                <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
+                <Label fx:id="lblPromPassed" text="0" styleClass="summary-count"/>
+                <VBox spacing="1.0">
+                    <Label text="PASSED" styleClass="summary-label"/>
+                    <Label text="Ready for the next term" styleClass="kpi-caption"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="12.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="summary-card, summary-failed">
+                <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
+                <Label fx:id="lblPromFailed" text="0" styleClass="summary-count"/>
+                <VBox spacing="1.0">
+                    <Label text="FAILED" styleClass="summary-label"/>
+                    <Label text="Need to repeat the term" styleClass="kpi-caption"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="12.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="summary-card, summary-progress">
+                <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
+                <Label fx:id="lblPromProgress" text="0" styleClass="summary-count"/>
+                <VBox spacing="1.0">
+                    <Label text="IN PROGRESS" styleClass="summary-label"/>
+                    <Label text="Results not complete" styleClass="kpi-caption"/>
+                </VBox>
+            </HBox>
         </HBox>
 
+        <!-- Results table -->
         <TableView fx:id="tblPromotion" VBox.vgrow="ALWAYS" styleClass="light-table">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+            </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colPromId" prefWidth="135" minWidth="130" text="ID"/>
-                <TableColumn fx:id="colPromName" prefWidth="185" minWidth="160" text="NAME"/>
-                <TableColumn fx:id="colPromMajor" prefWidth="195" minWidth="175" text="MAJOR"/>
-                <TableColumn fx:id="colPromTerm" prefWidth="90" minWidth="85" text="TERM"/>
-                <TableColumn fx:id="colPromAvg" prefWidth="95" minWidth="85" text="AVG %"/>
-                <TableColumn fx:id="colPromGpa" prefWidth="85" minWidth="80" text="GPA"/>
-                <TableColumn fx:id="colPromStatus" prefWidth="145" minWidth="135" text="STATUS"/>
-                <TableColumn fx:id="colPromAction" prefWidth="115" minWidth="110" text="ACTION"/>
+                <TableColumn fx:id="colPromId" prefWidth="120" minWidth="100" text="ID"/>
+                <TableColumn fx:id="colPromName" prefWidth="170" minWidth="130" text="NAME"/>
+                <TableColumn fx:id="colPromMajor" prefWidth="170" minWidth="130" text="MAJOR"/>
+                <TableColumn fx:id="colPromTerm" prefWidth="80" minWidth="70" text="TERM"/>
+                <TableColumn fx:id="colPromAvg" prefWidth="80" minWidth="70" text="AVG %"/>
+                <TableColumn fx:id="colPromGpa" prefWidth="75" minWidth="65" text="GPA"/>
+                <TableColumn fx:id="colPromStatus" prefWidth="125" minWidth="110" text="STATUS"/>
+                <TableColumn fx:id="colPromAction" prefWidth="110" minWidth="100" text="ACTION"/>
             </columns>
+            <placeholder>
+                <Label text="No students match these filters" styleClass="table-empty-text"/>
+            </placeholder>
         </TableView>
 
-        <HBox alignment="CENTER_LEFT" styleClass="card-panel">
+        <!-- Promotion action -->
+        <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="card-panel">
             <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
-            <Label fx:id="lblEligibleCount" text="0 students eligible for promotion" styleClass="section-title"/>
+            <VBox spacing="2.0">
+                <Label fx:id="lblEligibleCount" text="0 students eligible for promotion" styleClass="section-title"/>
+                <Label text="Batch promotion moves every eligible student to the next term." styleClass="page-subtitle"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Batch Promote Eligible ▶" onAction="#openBatchPromoteModal" styleClass="primary-btn"/>
+            <Button text="Batch Promote Eligible  ▶" onAction="#openBatchPromoteModal" styleClass="primary-btn"/>
         </HBox>
     </VBox>
 
@@ -53,18 +98,21 @@
     <StackPane fx:id="modalOverlay" visible="false" managed="false" styleClass="modal-backdrop">
 
         <!-- Modal: Batch Promote Confirmation -->
-        <VBox fx:id="modalBatchPromote" visible="false" managed="false" maxWidth="420.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalBatchPromote" visible="false" managed="false" maxWidth="430.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
             <HBox alignment="CENTER_LEFT">
-                <Label fx:id="lblBatchTitle" text="Promote 0 students?" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label fx:id="lblBatchTitle" text="Promote 0 students?" styleClass="section-title"/>
+                    <Label text="These rules will be applied:" styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
-            <Label text="• Semester 1  →  Semester 2 (same year)" styleClass="muted-small"/>
-            <Label text="• Year 1–3, Sem 2  →  Next year, Semester 1" styleClass="muted-small"/>
-            <Label text="• Year 4, Sem 2  →  GRADUATED" styleClass="muted-small"/>
+            <Label text="•  Semester 1  →  Semester 2 (same year)" styleClass="muted-small"/>
+            <Label text="•  Year 1–3, Semester 2  →  Next year, Semester 1" styleClass="muted-small"/>
+            <Label text="•  Year 4, Semester 2  →  Graduated" styleClass="muted-small"/>
             <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Confirm" onAction="#confirmBatchPromote" styleClass="primary-btn"/>
+                <Button text="Confirm Promotion" onAction="#confirmBatchPromote" styleClass="primary-btn"/>
             </HBox>
         </VBox>
 

@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
 
 <BorderPane prefHeight="740.0" prefWidth="1220.0"
             xmlns="http://javafx.com"
@@ -12,30 +13,95 @@
             styleClass="root-pane">
 
     <left>
-        <VBox prefWidth="225.0" spacing="10.0" styleClass="sidebar">
-            <padding><Insets top="24.0" right="16.0" bottom="24.0" left="16.0"/></padding>
+        <VBox prefWidth="240.0" spacing="7.0" styleClass="sidebar">
+            <padding><Insets top="22.0" right="16.0" bottom="18.0" left="16.0"/></padding>
 
-            <Label text="SCHOOL ADMIN" styleClass="brand-title"/>
-            <Label fx:id="lblAdminName" text="Admin" maxWidth="Infinity" styleClass="user-badge-pill"/>
-            <Label text="ROLE: ADMINISTRATOR" styleClass="brand-role">
-                <padding><Insets bottom="10.0"/></padding>
+            <!-- Brand -->
+            <HBox spacing="11.0" alignment="CENTER_LEFT">
+                <StackPane styleClass="brand-logo">
+                    <SVGPath content="M10,1 L20,6 L10,11 L0,6 Z M4,8.4 L4,13 C4,15.2 16,15.2 16,13 L16,8.4 L10,11.4 Z"
+                             styleClass="brand-logo-icon"/>
+                </StackPane>
+                <VBox spacing="1.0">
+                    <Label text="School Admin" styleClass="brand-title"/>
+                    <Label text="Management Console" styleClass="brand-subtitle"/>
+                </VBox>
+            </HBox>
+
+            <!-- Signed-in account -->
+            <VBox spacing="3.0" styleClass="admin-card">
+                <padding><Insets top="10.0" right="12.0" bottom="10.0" left="12.0"/></padding>
+                <Label text="SIGNED IN AS" styleClass="admin-card-label"/>
+                <Label fx:id="lblAdminName" text="Administrator" maxWidth="Infinity" styleClass="admin-name"/>
+                <Label text="Full administrative access" styleClass="admin-role"/>
+            </VBox>
+
+            <Label text="MAIN MENU" styleClass="nav-section-label">
+                <padding><Insets top="14.0" bottom="2.0"/></padding>
             </Label>
 
-            <Button fx:id="btnNavDashboard" text="Dashboard" maxWidth="Infinity" onAction="#showDashboard" styleClass="nav-btn, nav-btn-active"/>
-            <Button fx:id="btnNavStudents" text="Students" maxWidth="Infinity" onAction="#showStudents" styleClass="nav-btn"/>
-            <Button fx:id="btnNavTeachers" text="Teachers" maxWidth="Infinity" onAction="#showTeachers" styleClass="nav-btn"/>
-            <Button fx:id="btnNavSubjects" text="Subjects &amp; Majors" maxWidth="Infinity" onAction="#showCurriculum" styleClass="nav-btn"/>
-            <Button fx:id="btnNavPromotion" text="Promotion" maxWidth="Infinity" onAction="#showPromotions" styleClass="nav-btn"/>
+            <Button fx:id="btnNavDashboard" text="Dashboard" maxWidth="Infinity"
+                    onAction="#showDashboard" styleClass="nav-btn, nav-btn-active">
+                <graphic>
+                    <SVGPath content="M0,0 H7 V7 H0 Z M11,0 H18 V7 H11 Z M0,11 H7 V18 H0 Z M11,11 H18 V18 H11 Z"
+                             styleClass="nav-icon"/>
+                </graphic>
+            </Button>
+
+            <Button fx:id="btnNavStudents" text="Students" maxWidth="Infinity"
+                    onAction="#showStudents" styleClass="nav-btn">
+                <graphic>
+                    <SVGPath content="M5,5 A4,4 0 1 1 13,5 A4,4 0 1 1 5,5 Z M2,17 C2,13.7 5.1,11.5 9,11.5 C12.9,11.5 16,13.7 16,17 Z"
+                             styleClass="nav-icon"/>
+                </graphic>
+            </Button>
+
+            <Button fx:id="btnNavTeachers" text="Teachers" maxWidth="Infinity"
+                    onAction="#showTeachers" styleClass="nav-btn">
+                <graphic>
+                    <SVGPath content="M6,1 H12 V3 H16.5 C17.3,3 18,3.7 18,4.5 V16 C18,16.8 17.3,17.5 16.5,17.5 H1.5 C0.7,17.5 0,16.8 0,16 V4.5 C0,3.7 0.7,3 1.5,3 H6 Z M7,3 V2 H11 V3 Z"
+                             styleClass="nav-icon"/>
+                </graphic>
+            </Button>
+
+            <Button fx:id="btnNavSubjects" text="Subjects &amp; Majors" maxWidth="Infinity"
+                    onAction="#showCurriculum" styleClass="nav-btn">
+                <graphic>
+                    <SVGPath content="M0,3 L8,0.8 L8,16 L0,18 Z M10,0.8 L18,3 L18,18 L10,16 Z"
+                             styleClass="nav-icon"/>
+                </graphic>
+            </Button>
+
+            <Button fx:id="btnNavPromotion" text="Promotion" maxWidth="Infinity"
+                    onAction="#showPromotions" styleClass="nav-btn">
+                <graphic>
+                    <SVGPath content="M9,0 L18,9 H12.8 V18 H5.2 V9 H0 Z"
+                             styleClass="nav-icon"/>
+                </graphic>
+            </Button>
 
             <Region VBox.vgrow="ALWAYS"/>
-            <Button text="Logout" maxWidth="Infinity" onAction="#handleLogout" styleClass="logout-btn"/>
+
+            <VBox spacing="1.0">
+                <padding><Insets bottom="8.0"/></padding>
+                <Label text="Student Management System" styleClass="sidebar-footer"/>
+                <Label text="Version 1.0" styleClass="sidebar-footer-version"/>
+            </VBox>
+
+            <Button text="Logout" maxWidth="Infinity"
+                    onAction="#handleLogout" styleClass="logout-btn">
+                <graphic>
+                    <SVGPath content="M8,0 H16.5 C17.3,0 18,0.7 18,1.5 V16.5 C18,17.3 17.3,18 16.5,18 H8 V16 H16 V2 H8 Z M0,9 L7,4 V7 H11 V11 H7 V14 Z"
+                             styleClass="logout-icon"/>
+                </graphic>
+            </Button>
         </VBox>
     </left>
 
     <center>
         <!-- Sub-pages load dynamically right here -->
         <StackPane fx:id="contentArea">
-            <padding><Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/></padding>
+            <padding><Insets top="24.0" right="30.0" bottom="24.0" left="30.0"/></padding>
         </StackPane>
     </center>
 </BorderPane>

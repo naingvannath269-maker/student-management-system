@@ -1,6 +1,7 @@
 package com.sms.controller;
 
 import com.sms.dao.ScoreDAO;
+import com.sms.util.IdFormat;
 import com.sms.model.Score;
 import com.sms.model.Student;
 import javafx.collections.FXCollections;
@@ -103,8 +104,8 @@ public class StudentController {
         }
 
         studentNameLabel.setText(student.getFullName());
-        sidebarIdLabel.setText("ID: " + student.getStudentId());
-        studentIdLabel.setText("ID: " + student.getStudentId());
+        sidebarIdLabel.setText("ID: " + IdFormat.student(student.getStudentId()));
+        studentIdLabel.setText("ID: " + IdFormat.student(student.getStudentId()));
         majorLabel.setText("Major: " + student.getMajorName());
         currentTermLabel.setText("Current: Y" + student.getCurrentYear() + " - S" + student.getCurrentSemester());
 
@@ -177,7 +178,7 @@ public class StudentController {
         alert.setTitle("My Profile");
         alert.setHeaderText(currentStudent.getFullName());
         alert.setContentText(
-                "Student ID: " + currentStudent.getStudentId()
+                "Student ID: " + IdFormat.student(currentStudent.getStudentId())
                 + "\nMajor: " + currentStudent.getMajorName()
                 + "\nCurrent term: Year " + currentStudent.getCurrentYear()
                 + ", Semester " + currentStudent.getCurrentSemester()
@@ -204,7 +205,7 @@ public class StudentController {
 
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Save Transcript as PDF");
-        chooser.setInitialFileName("Transcript_" + currentStudent.getStudentId() + ".pdf");
+        chooser.setInitialFileName("Transcript_" + IdFormat.student(currentStudent.getStudentId()) + ".pdf");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files (*.pdf)", "*.pdf"));
         File file = chooser.showSaveDialog(logoutButton.getScene().getWindow());
         if (file == null) return;   // user cancelled
