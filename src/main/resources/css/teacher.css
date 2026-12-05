@@ -1,11 +1,11 @@
 .root-pane {
     -fx-font-family: "Segoe UI", "Inter", Arial, sans-serif;
-    -fx-background-color: #f1f5f9;
+    -fx-background-color: #f4f7fb;
 }
 
-/* DEEP NAVY SIDEBAR (Matches Student Portal) */
+/* DEEP NAVY SIDEBAR (Matches Admin Console) */
 .sidebar {
-    -fx-background-color: #0f2439;
+    -fx-background-color: #0b192c;
 }
 
 .brand-title {
@@ -15,60 +15,64 @@
 }
 
 .user-badge-pill {
-    -fx-background-color: #2563eb;
+    -fx-background-color: #162840;
+    -fx-border-color: #233b5c;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
-    -fx-padding: 8 14;
-    -fx-background-radius: 6;
-    -fx-alignment: CENTER;
+    -fx-padding: 9 14;
+    -fx-alignment: CENTER_LEFT;
 }
 
 .brand-role {
-    -fx-text-fill: #94a3b8;
+    -fx-text-fill: #64748b;
     -fx-font-weight: bold;
-    -fx-font-size: 12px;
+    -fx-font-size: 11px;
 }
 
 .nav-btn {
-    -fx-background-color: #162e47;
-    -fx-text-fill: #cbd5e1;
+    -fx-background-color: transparent;
+    -fx-text-fill: #94a3b8;
     -fx-font-size: 13px;
+    -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
     -fx-padding: 11 16;
-    -fx-background-radius: 6;
+    -fx-background-radius: 8;
     -fx-cursor: hand;
 }
 
 .nav-btn:hover {
-    -fx-background-color: #1e3d5e;
+    -fx-background-color: #162840;
     -fx-text-fill: #ffffff;
 }
 
 .nav-btn-active {
-    -fx-background-color: #274463;
+    -fx-background-color: #2563eb;
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
+    -fx-background-radius: 8;
 }
 
 .logout-btn {
-    -fx-background-color: #b91c1c;
+    -fx-background-color: #ef4444;
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
     -fx-alignment: CENTER;
     -fx-padding: 10 16;
-    -fx-background-radius: 6;
+    -fx-background-radius: 8;
     -fx-cursor: hand;
 }
 
 .logout-btn:hover {
-    -fx-background-color: #991b1b;
+    -fx-background-color: #dc2626;
 }
 
 /* HEADERS & PILLS */
 .page-title {
-    -fx-text-fill: #0f2439;
+    -fx-text-fill: #0f172a;
     -fx-font-size: 22px;
     -fx-font-weight: bold;
 }
@@ -80,55 +84,61 @@
 
 .logged-pill {
     -fx-background-color: #ffffff;
-    -fx-border-color: #cbd5e1;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
-    -fx-padding: 7 14;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-padding: 7 16;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.04), 6, 0, 0, 2);
 }
 
 .pill-muted { -fx-text-fill: #64748b; -fx-font-size: 12px; }
-.pill-bold  { -fx-text-fill: #0f2439; -fx-font-weight: bold; -fx-font-size: 12px; }
+.pill-bold  { -fx-text-fill: #0f172a; -fx-font-weight: bold; -fx-font-size: 12px; }
 
 .tag-pill {
-    -fx-background-color: #e2e8f0;
-    -fx-text-fill: #0f2439;
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #2563eb;
+    -fx-border-color: #dbeafe;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-padding: 6 12;
-    -fx-background-radius: 6;
+    -fx-padding: 5 12;
 }
 
 /* WHITE CARDS & ACCENT BORDERS */
 .card-panel {
     -fx-background-color: #ffffff;
     -fx-border-color: #e2e8f0;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
-    -fx-effect: dropshadow(three-pass-box, rgba(15, 36, 57, 0.05), 8, 0, 0, 2);
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.04), 10, 0, 0, 2);
 }
 
 .kpi-card-blue {
     -fx-background-color: #ffffff;
-    -fx-border-color: #e2e8f0 #e2e8f0 #2563eb #e2e8f0;
+    -fx-border-color: #e2e8f0 #e2e8f0 #3b82f6 #e2e8f0;
     -fx-border-width: 1 1 3 1;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.03), 8, 0, 0, 2);
 }
 
 .kpi-card-purple {
     -fx-background-color: #ffffff;
-    -fx-border-color: #e2e8f0 #e2e8f0 #7c3aed #e2e8f0;
+    -fx-border-color: #e2e8f0 #e2e8f0 #8b5cf6 #e2e8f0;
     -fx-border-width: 1 1 3 1;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.03), 8, 0, 0, 2);
 }
 
 .kpi-card-green {
     -fx-background-color: #ffffff;
     -fx-border-color: #e2e8f0 #e2e8f0 #10b981 #e2e8f0;
     -fx-border-width: 1 1 3 1;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.03), 8, 0, 0, 2);
 }
 
 .avatar-circle {
@@ -149,23 +159,23 @@
     -fx-font-size: 22px;
 }
 
-.card-name { -fx-text-fill: #0f2439; -fx-font-size: 16px; -fx-font-weight: bold; }
-.muted-small { -fx-text-fill: #64748b; -fx-font-size: 12px; }
-.field-caption { -fx-text-fill: #475569; -fx-font-size: 11px; -fx-font-weight: bold; }
-.field-value { -fx-text-fill: #0f2439; -fx-font-size: 13px; -fx-font-weight: bold; }
+.card-name     { -fx-text-fill: #0f172a; -fx-font-size: 16px; -fx-font-weight: bold; }
+.muted-small   { -fx-text-fill: #64748b; -fx-font-size: 12px; }
+.field-caption { -fx-text-fill: #64748b; -fx-font-size: 11px; -fx-font-weight: bold; }
+.field-value   { -fx-text-fill: #0f172a; -fx-font-size: 13px; -fx-font-weight: bold; }
 
-.stat-title { -fx-text-fill: #64748b; -fx-font-size: 11px; -fx-font-weight: bold; }
-.stat-number { -fx-text-fill: #0f2439; -fx-font-size: 24px; -fx-font-weight: bold; }
-.section-title { -fx-text-fill: #0f2439; -fx-font-size: 13px; -fx-font-weight: bold; }
+.stat-title    { -fx-text-fill: #64748b; -fx-font-size: 11px; -fx-font-weight: bold; }
+.stat-number   { -fx-text-fill: #0f172a; -fx-font-size: 26px; -fx-font-weight: bold; }
+.section-title { -fx-text-fill: #0f172a; -fx-font-size: 14px; -fx-font-weight: bold; }
 
-/* ROYAL BLUE PRIMARY BUTTONS (Matches "Save as PDF" Button) */
+/* BUTTONS (Matches Admin "Apply" & "Batch Promote Eligible" Buttons) */
 .primary-btn {
     -fx-background-color: #2563eb;
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
     -fx-font-size: 12px;
-    -fx-padding: 8 16;
-    -fx-background-radius: 6;
+    -fx-padding: 8 18;
+    -fx-background-radius: 8;
     -fx-cursor: hand;
 }
 
@@ -174,97 +184,109 @@
 }
 
 .secondary-btn {
-    -fx-background-color: #e2e8f0;
-    -fx-text-fill: #0f2439;
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #334155;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-padding: 7 14;
-    -fx-background-radius: 6;
+    -fx-padding: 7 16;
     -fx-cursor: hand;
 }
 
 .secondary-btn:hover {
-    -fx-background-color: #cbd5e1;
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #94a3b8;
 }
 
+/* INPUTS & DROPDOWNS (Matches Admin Filter Inputs) */
 .light-input {
-    -fx-background-color: #e2e8f0;
+    -fx-background-color: #ffffff;
     -fx-border-color: #cbd5e1;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
     -fx-padding: 7 12;
-    -fx-text-fill: #0f2439;
+    -fx-text-fill: #0f172a;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
+}
+
+.light-input:focused {
+    -fx-border-color: #2563eb;
 }
 
 .score-input {
     -fx-background-color: #f8fafc;
     -fx-border-color: #cbd5e1;
-    -fx-border-radius: 5;
-    -fx-background-radius: 5;
-    -fx-padding: 4 8;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-padding: 5 8;
     -fx-alignment: CENTER;
     -fx-font-weight: bold;
-    -fx-text-fill: #0f2439;
+    -fx-text-fill: #0f172a;
 }
 
 .score-input:focused {
     -fx-background-color: #ffffff;
     -fx-border-color: #2563eb;
+    -fx-border-width: 1.5;
 }
 
-/* TABLE WITH DARK NAVY HEADER (Matches Student Transcript Table) */
+/* MODERN LIGHT TABLE (Matches Admin Promotions Table) */
 .light-table {
     -fx-background-color: #ffffff;
-    -fx-border-color: #cbd5e1;
+    -fx-border-color: #e2e8f0;
     -fx-border-width: 1;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
 }
 
 .light-table .column-header-background {
-    -fx-background-color: #0f2439;
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 12 12 0 0;
 }
 
 .light-table .column-header {
-    -fx-background-color: #0f2439;
-    -fx-border-color: #1e3a5f;
-    -fx-border-width: 0 1 0 0;
-    -fx-padding: 10 8;
+    -fx-background-color: transparent;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 12 10;
 }
 
 .light-table .column-header .label {
-    -fx-text-fill: #ffffff;
-    -fx-font-size: 12px;
+    -fx-text-fill: #475569;
+    -fx-font-size: 11px;
     -fx-font-weight: bold;
 }
 
 .light-table .table-row-cell {
     -fx-background-color: #ffffff;
-    -fx-border-color: #e2e8f0;
+    -fx-border-color: #f1f5f9;
     -fx-border-width: 0 0 1 0;
-    -fx-cell-size: 44px;
+    -fx-cell-size: 48px;
 }
 
 .light-table .table-row-cell:hover {
-    -fx-background-color: #f1f5f9;
+    -fx-background-color: #f8fafc;
 }
 
 .light-table .table-cell {
-    -fx-text-fill: #0f2439;
-    -fx-font-size: 12px;
-    -fx-border-color: #e2e8f0;
-    -fx-border-width: 0 1 0 0;
-    -fx-padding: 0 8;
+    -fx-text-fill: #1e293b;
+    -fx-font-size: 13px;
+    -fx-border-color: transparent;
+    -fx-padding: 0 10;
+    -fx-alignment: CENTER_LEFT;
 }
 
-/* STATUS BADGES */
+/* SOFT PILL BADGES (Matches Admin PASSED / FAILED / PROMOTED Pills) */
 .badge-pass {
     -fx-background-color: #dcfce7;
     -fx-text-fill: #15803d;
     -fx-font-weight: bold;
     -fx-font-size: 11px;
-    -fx-padding: 4 10;
-    -fx-background-radius: 10;
+    -fx-padding: 4 12;
+    -fx-background-radius: 12;
 }
 
 .badge-fail {
@@ -272,8 +294,8 @@
     -fx-text-fill: #dc2626;
     -fx-font-weight: bold;
     -fx-font-size: 11px;
-    -fx-padding: 4 10;
-    -fx-background-radius: 10;
+    -fx-padding: 4 12;
+    -fx-background-radius: 12;
 }
 
 .badge-warn {
@@ -281,20 +303,20 @@
     -fx-text-fill: #d97706;
     -fx-font-weight: bold;
     -fx-font-size: 11px;
-    -fx-padding: 4 10;
-    -fx-background-radius: 10;
+    -fx-padding: 4 12;
+    -fx-background-radius: 12;
 }
 
 .badge-neutral {
-    -fx-background-color: #e2e8f0;
-    -fx-text-fill: #0f2439;
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1d4ed8;
     -fx-font-weight: bold;
     -fx-font-size: 11px;
-    -fx-padding: 4 10;
-    -fx-background-radius: 10;
+    -fx-padding: 4 12;
+    -fx-background-radius: 12;
 }
 
 /* PROGRESS BARS */
-.progress-bar-green .bar { -fx-background-color: #10b981; -fx-background-radius: 4; }
-.progress-bar-blue .bar  { -fx-background-color: #2563eb; -fx-background-radius: 4; }
-.progress-bar > .track   { -fx-background-color: #e2e8f0; -fx-background-radius: 4; }
+.progress-bar-green .bar { -fx-background-color: #10b981; -fx-background-radius: 6; }
+.progress-bar-blue .bar  { -fx-background-color: #2563eb; -fx-background-radius: 6; }
+.progress-bar > .track   { -fx-background-color: #e2e8f0; -fx-background-radius: 6; }

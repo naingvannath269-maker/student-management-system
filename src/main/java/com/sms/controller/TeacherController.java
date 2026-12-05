@@ -81,7 +81,14 @@ public class TeacherController {
             private final Button btn = new Button("Enter grades");
             {
                 btn.getStyleClass().add("primary-btn");
-                btn.setOnAction(e -> openGradingFor(getTableView().getItems().get(getIndex())));
+                btn.setOnAction(e -> {
+					try {
+						openGradingFor(getTableView().getItems().get(getIndex()));
+					} catch (SQLException e1) {
+						// TODO Auto-generated catch block
+						e1.printStackTrace();
+					}
+				});
             }
             @Override protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
@@ -96,10 +103,12 @@ public class TeacherController {
         colStId.setCellValueFactory(d -> new SimpleStringProperty(IdFormat.student(d.getValue().studentId)));
         colStName.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().studentName));
 
-        colAtt.setCellFactory(c -> createScoreInputCell(10.0, r -> r.att, (r, v) -> r.att = v));
-        colQuiz.setCellFactory(c -> createScoreInputCell(15.0, r -> r.quiz, (r, v) -> r.quiz = v));
-        colAssign.setCellFactory(c -> createScoreInputCell(25.0, r -> r.assign, (r, v) -> r.assign = v));
-        colFinal.setCellFactory(c -> createScoreInputCell(50.0, r -> r.fin, (r, v) -> r.fin = v));
+        // Inside initialize():
+        colAtt.setCellFactory(c -> createScoreInputCell("Attendance", 10.0, r -> r.att, (r, v) -> r.att = v));
+        colQuiz.setCellFactory(c -> createScoreInputCell("Quiz", 15.0, r -> r.quiz, (r, v) -> r.quiz = v));
+        colAssign.setCellFactory(c -> createScoreInputCell("Assignment", 25.0, r -> r.assign, (r, v) -> r.assign = v));
+        colFinal.setCellFactory(c -> createScoreInputCell("Final Exam", 50.0, r -> r.fin, (r, v) -> r.fin = v));
+
 
         colTotal.setCellValueFactory(d -> d.getValue().totalText);
         colGrade.setCellValueFactory(d -> d.getValue().gradeText);
@@ -130,29 +139,89 @@ public class TeacherController {
         txtSearchClass.textProperty().addListener((obs, o, n) -> renderClassCards());
     }
 
+    
     // Helper for inline editable score boxes in the table
     private TableCell<GradeEntryRow, Double> createScoreInputCell(
+            String label,
             double maxVal,
             Function<GradeEntryRow, Double> getter,
             BiConsumer<GradeEntryRow, Double> setter) {
         return new TableCell<>() {
             private final TextField tf = new TextField();
+            private String lastValidText = "";
+            private boolean isReverting = false;
+
             {
                 tf.setPrefWidth(68);
                 tf.getStyleClass().add("score-input");
-                tf.textProperty().addListener((obs, oldV, newV) -> {
-                    if (getTableRow() == null || getTableRow().getItem() == null) return;
-                    GradeEntryRow row = getTableRow().getItem();
-                    try {
-                        if (newV == null || newV.trim().isEmpty()) {
-                            setter.accept(row, null);
-                        } else {
-                            double val = Double.parseDouble(newV.trim());
-                            if (val >= 0 && val <= maxVal) setter.accept(row, val);
-                        }
-                        row.recalculate();
-                    } catch (NumberFormatException ignored) {}
+
+                tf.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+                    if (isFocused) {
+                        tf.selectAll();
+                    } else {
+                        validateAndCommit();
+                    }
                 });
+
+                tf.setOnAction(e -> validateAndCommit());
+
+                tf.textProperty().addListener((obs, oldV, newV) -> {
+                    if (isReverting || getTableRow() == null || getTableRow().getItem() == null) return;
+                    String trimmed = newV == null ? "" : newV.trim();
+                    if (trimmed.isEmpty()) {
+                        lastValidText = "";
+                        setter.accept(getTableRow().getItem(), null);
+                        getTableRow().getItem().recalculate();
+                        return;
+                    }
+                    // Immediately pop up an alert if letters or a negative sign are typed
+                    if (!trimmed.matches("\\d*(\\.\\d*)?")) {
+                        showInvalidAlert(label, maxVal, trimmed);
+                        revertField();
+                    }
+                });
+            }
+
+            private void validateAndCommit() {
+                if (isReverting || getTableRow() == null || getTableRow().getItem() == null) return;
+                GradeEntryRow row = getTableRow().getItem();
+                String trimmed = tf.getText() == null ? "" : tf.getText().trim();
+
+                if (trimmed.isEmpty()) {
+                    lastValidText = "";
+                    setter.accept(row, null);
+                    row.recalculate();
+                    return;
+                }
+
+                try {
+                    double val = Double.parseDouble(trimmed);
+                    if (val < 0.0 || val > maxVal) {
+                        showInvalidAlert(label, maxVal, trimmed);
+                        revertField();
+                    } else {
+                        lastValidText = (val % 1 == 0) ? String.valueOf((int) val) : String.valueOf(val);
+                        setter.accept(row, val);
+                        row.recalculate();
+                    }
+                } catch (NumberFormatException e) {
+                    showInvalidAlert(label, maxVal, trimmed);
+                    revertField();
+                }
+            }
+
+            private void revertField() {
+                isReverting = true;
+                tf.setText(lastValidText);
+                isReverting = false;
+            }
+
+            private void showInvalidAlert(String fieldName, double max, String badValue) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Invalid Score");
+                alert.setHeaderText("Invalid " + fieldName + " score: \"" + badValue + "\"");
+                alert.setContentText("Please enter a valid number between 0 and " + (int) max + ".");
+                alert.showAndWait();
             }
 
             @Override protected void updateItem(Double item, boolean empty) {
@@ -161,12 +230,17 @@ public class TeacherController {
                     setGraphic(null);
                 } else {
                     Double val = getter.apply(getTableRow().getItem());
-                    tf.setText(val == null ? "" : (val % 1 == 0 ? String.valueOf(val.intValue()) : String.valueOf(val)));
+                    lastValidText = (val == null) ? "" : (val % 1 == 0 ? String.valueOf(val.intValue()) : String.valueOf(val));
+                    isReverting = true;
+                    tf.setText(lastValidText);
+                    isReverting = false;
                     setGraphic(tf);
                 }
             }
         };
     }
+
+
 
     public void initTeacher(int userId) {
         try {
@@ -274,7 +348,14 @@ public class TeacherController {
             // Action Button
             Button btn = new Button(statusText.equals("Complete") ? "Review grades" : "Enter grades");
             btn.getStyleClass().add(statusText.equals("Complete") ? "secondary-btn" : "primary-btn");
-            btn.setOnAction(e -> openGradingFor(s));
+            btn.setOnAction(e -> {
+				try {
+					openGradingFor(s);
+				} catch (SQLException e1) {
+					// TODO Auto-generated catch block
+					e1.printStackTrace();
+				}
+			});
 
             card.getChildren().addAll(top, tags, progHeader, bar, btn);
             flowClasses.getChildren().add(card);
@@ -300,14 +381,14 @@ public class TeacherController {
     }
 
     @FXML private void handleShowDashboard() { switchPage(paneDashboard, btnNavDashboard); loadDashboardData(); }
-    @FXML private void handleOpenEnterGrades() {
+    @FXML private void handleOpenEnterGrades() throws SQLException {
         if (!subjectList.isEmpty()) openGradingFor(subjectList.get(0));
         else switchPage(paneGrading, btnNavGrades);
     }
     @FXML private void handleShowClasses() { switchPage(paneClasses, btnNavClasses); loadDashboardData(); }
     @FXML private void handleShowProfile() { switchPage(paneProfile, btnNavProfile); }
 
-    private void openGradingFor(TeacherSubject subj) {
+    private void openGradingFor(TeacherSubject subj) throws SQLException {
         activeSubject = subj;
         cbGradingSubject.setValue(subj);
         switchPage(paneGrading, btnNavGrades);
@@ -318,29 +399,25 @@ public class TeacherController {
         lblGradingHeader.setText(subj.getSubjectName() + " · " + subj.getMajorName());
         lblGradeStatus.setText("");
 
-        try {
-            List<Score> scores = TeacherDAO.getClassScores(
-                subj.getSubjectId(), subj.getMajorName(), subj.getYear(), subj.getSemester()
-            );
-            gradeRows.clear();
-            int idx = 1;
-            for (Score sc : scores) {
-                boolean hasAny = sc.getTotalScore() > 0 || sc.getAttendance() > 0 || sc.getQuiz() > 0;
-                gradeRows.add(new GradeEntryRow(
-                    idx++, sc.getStudentId(), sc.getStudentName(),
-                    hasAny ? sc.getAttendance() : null,
-                    hasAny ? sc.getQuiz() : null,
-                    hasAny ? sc.getAssignment() : null,
-                    hasAny ? sc.getFinalExam() : null
-                ));
-            }
-        } catch (SQLException e) {
-            lblGradeStatus.setText("Error loading roster: " + e.getMessage());
-        }
+        List<Score> scores = TeacherDAO.getClassScores(
+		    subj.getSubjectId(), subj.getMajorName(), subj.getYear(), subj.getSemester()
+		);
+		gradeRows.clear();
+		int idx = 1;
+		for (Score sc : scores) {
+		    boolean hasAny = sc.getTotalScore() > 0 || sc.getAttendance() > 0 || sc.getQuiz() > 0;
+		    gradeRows.add(new GradeEntryRow(
+		        idx++, sc.getStudentId(), sc.getStudentName(),
+		        hasAny ? sc.getAttendance() : null,
+		        hasAny ? sc.getQuiz() : null,
+		        hasAny ? sc.getAssignment() : null,
+		        hasAny ? sc.getFinalExam() : null
+		    ));
+		}
     }
 
     @FXML
-    private void handleSelectGradingSubject() {
+    private void handleSelectGradingSubject() throws SQLException {
         TeacherSubject s = cbGradingSubject.getValue();
         if (s != null) openGradingFor(s);
     }
@@ -348,20 +425,55 @@ public class TeacherController {
     @FXML
     private void handleSaveAllGrades() {
         if (activeSubject == null || currentTeacher == null) return;
-        int saved = 0;
-        try {
-            for (GradeEntryRow r : gradeRows) {
-                if (r.isComplete()) {
-                    // Convert raw points (out of 10, 15, 25, 50) to 0-100 scale if TeacherDAO multiplies by weights
-                    TeacherDAO.saveOrUpdateScore(
-                        r.studentId, activeSubject.getSubjectId(), currentTeacher.getTeacherId(),
-                        activeSubject.getYear(), activeSubject.getSemester(),
-                        r.att * 10.0, (r.quiz / 15.0) * 100.0, r.assign * 4.0, r.fin * 2.0
-                    );
-                    saved++;
-                }
+//        int saved = 0;
+        
+        for (GradeEntryRow row : gradeRows) {
+            if (row.hasInvalidInput
+                    || (row.att != null && (row.att < 0 || row.att > 10))
+                    || (row.quiz != null && (row.quiz < 0 || row.quiz > 15))
+                    || (row.assign != null && (row.assign < 0 || row.assign > 25))
+                    || (row.fin != null && (row.fin < 0 || row.fin > 50))) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("Invalid Score Input");
+                alert.setHeaderText("Cannot save grades for " + row.studentName);
+                alert.setContentText("Please enter valid numbers within range:\n• Attendance: 0 – 10\n• Quiz: 0 – 15\n• Assignment: 0 – 25\n• Final Exam: 0 – 50");
+                alert.showAndWait();
+                return;
             }
-            lblGradeStatus.setText("Saved " + saved + " completed student grade(s)!");
+        }
+        try {
+            int saved = 0;
+            for (GradeEntryRow row : gradeRows) {
+                if (row.att == null && row.quiz == null && row.assign == null && row.fin == null) continue;
+                double att   = row.att    != null ? row.att    : 0.0;
+                double quiz  = row.quiz   != null ? row.quiz   : 0.0;
+                double assgn = row.assign != null ? row.assign : 0.0;
+                double fin   = row.fin    != null ? row.fin    : 0.0;
+
+                TeacherDAO.saveOrUpdateScore(
+                        row.studentId,
+                        activeSubject.getSubjectId(),
+                        currentTeacher.getTeacherId(),
+                        activeSubject.getYear(),
+                        activeSubject.getSemester(),
+                        att, quiz, assgn, fin
+                );
+                saved++;
+            }
+            loadDashboardData();
+            Alert ok = new Alert(Alert.AlertType.INFORMATION);
+            ok.setTitle("Grades Saved");
+            ok.setHeaderText(null);
+            ok.setContentText("Saved " + saved + " student grade(s) and updated Semester Average, GPA, and Promotion status!");
+            ok.showAndWait();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            Alert err = new Alert(Alert.AlertType.ERROR);
+            err.setTitle("Database Error");
+            err.setHeaderText("Failed to save grades");
+            err.setContentText(e.getMessage());
+            err.showAndWait();
+        
         } catch (Exception e) {
             lblGradeStatus.setText("Save failed: " + e.getMessage());
         }
@@ -411,7 +523,8 @@ public class TeacherController {
 
     // Row Model for Live Auto-Calculating Gradebook (Image 2 & 5)
     public static class GradeEntryRow {
-        final int rowNum;
+        protected boolean hasInvalidInput;
+		final int rowNum;
         final String studentId;
         final String studentName;
         Double att, quiz, assign, fin;
@@ -436,17 +549,24 @@ public class TeacherController {
         }
 
         public void recalculate() {
-            if (!isComplete()) {
-                totalText.set("—");
-                gradeText.set("—");
-                resultText.set("Incomplete");
+            if (att == null && quiz == null && assign == null && fin == null) {
+                totalText.set("-");
+                gradeText.set("-");
+                resultText.set("Pending");
                 return;
             }
-            double total = Math.round((att + quiz + assign + fin) * 10.0) / 10.0;
-            totalText.set(total % 1 == 0 ? String.valueOf((int) total) : String.valueOf(total));
-            gradeText.set(total >= 85 ? "A" : total >= 80 ? "B+" : total >= 70 ? "B" : total >= 60 ? "C" : total >= 50 ? "D" : "F");
-            resultText.set(total >= 50.0 ? "Pass" : "Fail");
+            double total = (att != null ? att : 0.0)
+                         + (quiz != null ? quiz : 0.0)
+                         + (assign != null ? assign : 0.0)
+                         + (fin != null ? fin : 0.0);
+            total = Math.round(total * 100.0) / 100.0;
 
+            String grade = (total >= 85.0) ? "A" : (total >= 80.0) ? "B+" : (total >= 70.0) ? "B" :
+                           (total >= 65.0) ? "C+" : (total >= 60.0) ? "C" : (total >= 50.0) ? "D" : "F";
+
+            totalText.set(String.format("%.1f", total));
+            gradeText.set(grade);
+            resultText.set(total >= 50.0 ? "Pass" : "Fail");
         }
     }
 }

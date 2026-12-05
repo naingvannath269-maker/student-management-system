@@ -609,4 +609,51 @@ public class AdminDAO {
                 try { if (conn != null) conn.setAutoCommit(true); } catch (SQLException ignored) {}
                 }
                 }
+                
+                public void recalculateSemesterResults() {
+                    String sql = """
+                        INSERT INTO semester_results (student_id, year, semester, semester_avg, gpa, promotion_status)
+                        SELECT
+                            sc.student_id,
+                            sc.year,
+                            sc.semester,
+                            ROUND(AVG(sc.total_score)::numeric, 2) AS semester_avg,
+                            ROUND((
+                                SUM(
+                                    CASE sc.letter_grade
+                                        WHEN 'A'  THEN 4.0
+                                        WHEN 'B+' THEN 3.5
+                                        WHEN 'B'  THEN 3.0
+                                        WHEN 'C+' THEN 2.5
+                                        WHEN 'C'  THEN 2.0
+                                        WHEN 'D'  THEN 1.0
+                                        ELSE 0.0
+                                    END * sub.credits
+                                ) / NULLIF(SUM(sub.credits), 0)
+                            )::numeric, 2) AS gpa,
+                            CASE
+                                WHEN MIN(sc.total_score) < 50.0 OR AVG(sc.total_score) < 50.0 THEN 'Failed'
+                                ELSE 'Passed'
+                            END AS promotion_status
+                        FROM scores sc
+                        JOIN subjects sub ON sc.subject_id = sub.subject_id
+                        GROUP BY sc.student_id, sc.year, sc.semester
+                        ON CONFLICT (student_id, year, semester)
+                        DO UPDATE SET
+                            semester_avg     = EXCLUDED.semester_avg,
+                            gpa              = EXCLUDED.gpa,
+                            promotion_status = CASE
+                                WHEN semester_results.promotion_status IN ('Promoted', 'Graduated')
+                                    THEN semester_results.promotion_status
+                                ELSE EXCLUDED.promotion_status
+                            END
+                    """;
+                    try (Connection conn = DatabaseConnection.getConnection();
+                         Statement st = conn.createStatement()) {
+                        st.executeUpdate(sql);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+
                 }
