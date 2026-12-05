@@ -1,162 +1,577 @@
 package com.sms.dao;
 
 import com.sms.config.DatabaseConnection;
-import com.sms.model.Student;
-import org.mindrot.jbcrypt.BCrypt;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
-import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.*;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
-/** Database operations used by the administrator workspace. */
 public class AdminDAO {
-    private static final String STUDENT_SELECT = "SELECT s.student_id,s.user_id,s.major_id,COALESCE(m.major_name,'Unassigned') major_name," +
-            "s.full_name,s.date_of_birth,s.gender,s.phone,s.email,s.current_year,s.current_semester " +
-            "FROM students s LEFT JOIN majors m ON m.major_id=s.major_id ";
 
-    public DashboardSummary getDashboardSummary() throws SQLException {
-        String sql = "SELECT (SELECT COUNT(*) FROM students) students, (SELECT COUNT(*) FROM teachers) teachers, " +
-                "(SELECT COUNT(*) FROM subjects) subjects, " +
-                "(SELECT COUNT(DISTINCT student_id) FROM semester_results WHERE UPPER(promotion_status)='PASSED') ready";
-        try (Connection c=DatabaseConnection.getConnection(); PreparedStatement p=c.prepareStatement(sql); ResultSet r=p.executeQuery()) {
-            r.next(); return new DashboardSummary(r.getInt("students"),r.getInt("teachers"),r.getInt("subjects"),r.getInt("ready"));
+    public String getNextStudentId() {
+        String sql = "SELECT student_id FROM students " +
+                     "ORDER BY CAST(SUBSTRING(student_id FROM 2) AS INTEGER) DESC LIMIT 1";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                String lastId = rs.getString("student_id");
+                int num = Integer.parseInt(lastId.replaceAll("\\D+", ""));
+                return "S" + (num + 1);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return "S1001";
+    }
+
+    public int getStudentCount()  { return getCount("SELECT COUNT(*) FROM students"); }
+    public int getTeacherCount()  { return getCount("SELECT COUNT(*) FROM teachers"); }
+    public int getSubjectCount()  { return getCount("SELECT COUNT(*) FROM subjects"); }
+    public int getEligibleCount() { return getCount("SELECT COUNT(*) FROM semester_results WHERE promotion_status = 'Passed'"); }
+
+    private int getCount(String sql) {
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            if (rs.next()) return rs.getInt(1);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public ObservableList<Map<String, Object>> getStudentsPerMajor() {
+        ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
+        String sql = """
+            SELECT m.major_name, COUNT(s.student_id) AS total
+            FROM majors m
+            LEFT JOIN students s ON m.major_id = s.major_id
+            GROUP BY m.major_name
+            ORDER BY total DESC
+        """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("major_name", rs.getString("major_name"));
+                row.put("total", rs.getInt("total"));
+                list.add(row);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public ObservableList<Map<String, Object>> getAllStudents() {
+        ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
+        String sql = """
+            SELECT s.student_id, s.user_id, s.full_name, s.gender, s.date_of_birth,
+                   m.major_name, s.current_year, s.current_semester, s.phone, s.email
+            FROM students s
+            LEFT JOIN majors m ON s.major_id = m.major_id
+            ORDER BY s.student_id ASC
+        """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("student_id", rs.getString("student_id"));
+                row.put("user_id", rs.getInt("user_id"));
+                row.put("full_name", rs.getString("full_name"));
+                row.put("gender", rs.getString("gender"));
+                row.put("date_of_birth", rs.getDate("date_of_birth"));
+                row.put("major_name", rs.getString("major_name"));
+                row.put("current_year", rs.getInt("current_year"));
+                row.put("current_semester", rs.getInt("current_semester"));
+                row.put("phone", rs.getString("phone"));
+                row.put("email", rs.getString("email"));
+                list.add(row);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public boolean insertStudent(String studentId, String fullName, String gender, LocalDate dob,
+                                 int majorId, int year, int sem, String phone, String email, String passwordHash) {
+        String userSql = "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'student') RETURNING user_id";
+        String stuSql  = """
+            INSERT INTO students (student_id, user_id, major_id, full_name, date_of_birth, gender, phone, email, current_year, current_semester)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """;
+        Connection conn = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            int userId;
+            try (PreparedStatement psUser = conn.prepareStatement(userSql)) {
+                psUser.setString(1, studentId.toLowerCase());
+                psUser.setString(2, (passwordHash == null || passwordHash.isBlank()) ? "123456" : passwordHash);
+                ResultSet rs = psUser.executeQuery();
+                rs.next();
+                userId = rs.getInt(1);
+            }
+
+            try (PreparedStatement psStu = conn.prepareStatement(stuSql)) {
+                psStu.setString(1, studentId);
+                psStu.setInt(2, userId);
+                psStu.setInt(3, majorId);
+                psStu.setString(4, fullName);
+                psStu.setDate(5, dob != null ? Date.valueOf(dob) : Date.valueOf(LocalDate.of(2005, 1, 1)));
+                psStu.setString(6, gender != null ? gender : "Male");
+                psStu.setString(7, phone);
+                psStu.setString(8, email);
+                psStu.setInt(9, year);
+                psStu.setInt(10, sem);
+                psStu.executeUpdate();
+            }
+
+            conn.commit();
+            return true;
+        } catch (SQLException e) {
+            System.err.println("INSERT STUDENT SQL ERROR: " + e.getMessage());
+            try { if (conn != null) conn.rollback(); } catch (SQLException ignored) {}
+            return false;
+        } finally {
+            try { if (conn != null) conn.setAutoCommit(true); } catch (SQLException ignored) {}
         }
     }
 
-    public List<MajorSummary> getDepartmentBreakdown() throws SQLException {
-        List<MajorSummary> rows=new ArrayList<>();
-        String sql="SELECT m.major_id,m.major_name,COUNT(s.student_id) student_count FROM majors m LEFT JOIN students s ON s.major_id=m.major_id GROUP BY m.major_id,m.major_name ORDER BY m.major_name";
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql);ResultSet r=p.executeQuery()) {
-            while(r.next()) rows.add(new MajorSummary(r.getInt("major_id"),r.getString("major_name"),r.getInt("student_count")));
+    public boolean updateStudent(String studentId, String fullName, String gender, LocalDate dob,
+                                 int majorId, int year, int sem, String phone, String email) {
+        String sql = """
+            UPDATE students
+            SET full_name = ?, gender = ?, date_of_birth = ?, major_id = ?,
+                current_year = ?, current_semester = ?, phone = ?, email = ?
+            WHERE student_id = ?
+        """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, fullName);
+            ps.setString(2, gender);
+            ps.setDate(3, dob != null ? Date.valueOf(dob) : null);
+            ps.setInt(4, majorId);
+            ps.setInt(5, year);
+            ps.setInt(6, sem);
+            ps.setString(7, phone);
+            ps.setString(8, email);
+            ps.setString(9, studentId);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
         }
-        return rows;
     }
 
-    /** user_id is a monotonically increasing account key and serves as an enrollment recency proxy. */
-    public List<Student> getRecentStudents(int limit) throws SQLException {
-        List<Student> rows=new ArrayList<>();
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(STUDENT_SELECT+"ORDER BY s.user_id DESC LIMIT ?")) {
-            p.setInt(1,Math.max(1,limit)); try(ResultSet r=p.executeQuery()){while(r.next()) rows.add(mapStudent(r));}
+    public boolean deleteStudent(String studentId, int userId) {
+        Connection conn = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps1 = conn.prepareStatement("DELETE FROM students WHERE student_id = ?")) {
+                ps1.setString(1, studentId);
+                ps1.executeUpdate();
+            }
+            try (PreparedStatement ps2 = conn.prepareStatement("DELETE FROM users WHERE user_id = ?")) {
+                ps2.setInt(1, userId);
+                ps2.executeUpdate();
+            }
+            conn.commit();
+            return true;
+        } catch (SQLException e) {
+            try { if (conn != null) conn.rollback(); } catch (SQLException ignored) {}
+            return false;
+        } finally {
+            try { if (conn != null) conn.setAutoCommit(true); } catch (SQLException ignored) {}
         }
-        return rows;
     }
 
-    public List<MajorRecord> getMajors() throws SQLException {
-        List<MajorRecord> rows=new ArrayList<>();
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("SELECT major_id,major_name FROM majors ORDER BY major_name");ResultSet r=p.executeQuery()) {
-            while(r.next()) rows.add(new MajorRecord(r.getInt(1),r.getString(2)));
+    public boolean resetUserPassword(int userId, String newPasswordHash) {
+        String sql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newPasswordHash);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
         }
-        return rows;
-    }
-    public void addMajor(String name) throws SQLException { execute("INSERT INTO majors(major_name) VALUES(?)",name.trim()); }
-    public void updateMajor(int id,String name) throws SQLException {
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("UPDATE majors SET major_name=? WHERE major_id=?")) {p.setString(1,name.trim());p.setInt(2,id);p.executeUpdate();}
-    }
-    public void deleteMajor(int id) throws SQLException { try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("DELETE FROM majors WHERE major_id=?")){p.setInt(1,id);p.executeUpdate();} }
-
-    public List<Student> getStudents(String search,Integer majorId,Integer year,Integer semester) throws SQLException {
-        StringBuilder sql=new StringBuilder(STUDENT_SELECT).append("WHERE 1=1 ");
-        if(search!=null&&!search.isBlank()) sql.append("AND (LOWER(s.student_id) LIKE ? OR LOWER(s.full_name) LIKE ?) ");
-        if(majorId!=null) sql.append("AND s.major_id=? "); if(year!=null) sql.append("AND s.current_year=? "); if(semester!=null) sql.append("AND s.current_semester=? ");
-        sql.append("ORDER BY s.student_id");
-        List<Student> rows=new ArrayList<>();
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql.toString())) {
-            int i=1; if(search!=null&&!search.isBlank()){String q="%"+search.trim().toLowerCase()+"%";p.setString(i++,q);p.setString(i++,q);}
-            if(majorId!=null)p.setInt(i++,majorId); if(year!=null)p.setInt(i++,year); if(semester!=null)p.setInt(i,semester);
-            try(ResultSet r=p.executeQuery()){while(r.next())rows.add(mapStudent(r));}
-        }
-        return rows;
     }
 
-    /** Student login name is always the student ID. Account and profile creation are atomic. */
-    public void addStudent(Student s,String password) throws SQLException {
-        String userSql="INSERT INTO users(username,password_hash,role) VALUES(?,?,'student') RETURNING user_id";
-        String sql="INSERT INTO students(student_id,user_id,major_id,full_name,date_of_birth,gender,phone,email,current_year,current_semester) VALUES(?,?,?,?,?,?,?,?,?,?)";
-        inTransaction(c->{int uid=insertUser(c,userSql,s.getStudentId(),password);try(PreparedStatement p=c.prepareStatement(sql)){bindStudent(p,s,uid);p.executeUpdate();}return null;});
-    }
-    public void updateStudent(Student s,String newPassword) throws SQLException {
-        String sql="UPDATE students SET major_id=?,full_name=?,date_of_birth=?,gender=?,phone=?,email=?,current_year=?,current_semester=? WHERE student_id=?";
-        inTransaction(c->{try(PreparedStatement p=c.prepareStatement(sql)){p.setInt(1,s.getMajorId());p.setString(2,s.getFullName());p.setDate(3,s.getDateOfBirth()==null?null:Date.valueOf(s.getDateOfBirth()));p.setString(4,s.getGender());p.setString(5,s.getPhone());p.setString(6,s.getEmail());p.setInt(7,s.getCurrentYear());p.setInt(8,s.getCurrentSemester());p.setString(9,s.getStudentId());p.executeUpdate();}
-            if(newPassword!=null&&!newPassword.isBlank())updatePassword(c,s.getUserId(),newPassword);return null;});
-    }
-    public void deleteStudent(String id) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("DELETE FROM users WHERE user_id=(SELECT user_id FROM students WHERE student_id=?) AND role='student'")){p.setString(1,id);p.executeUpdate();}}
-
-    public List<TeacherRecord> getTeachers() throws SQLException {
-        List<TeacherRecord> rows=new ArrayList<>();
-        String sql="SELECT t.teacher_id,t.user_id,u.username,t.full_name,t.phone,t.email,COUNT(ts.subject_id) assigned_count FROM teachers t JOIN users u ON u.user_id=t.user_id LEFT JOIN teacher_subjects ts ON ts.teacher_id=t.teacher_id GROUP BY t.teacher_id,t.user_id,u.username,t.full_name,t.phone,t.email ORDER BY t.full_name";
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql);ResultSet r=p.executeQuery()) {while(r.next())rows.add(new TeacherRecord(r.getInt("teacher_id"),r.getInt("user_id"),r.getString("username"),r.getString("full_name"),r.getString("phone"),r.getString("email"),r.getInt("assigned_count")));}
-        return rows;
-    }
-    public void addTeacher(TeacherRecord t,String password) throws SQLException {
-        inTransaction(c->{int uid=insertUser(c,"INSERT INTO users(username,password_hash,role) VALUES(?,?,'teacher') RETURNING user_id",t.getUsername(),password);
-            try(PreparedStatement p=c.prepareStatement("INSERT INTO teachers(user_id,full_name,phone,email) VALUES(?,?,?,?)")){p.setInt(1,uid);p.setString(2,t.getFullName());p.setString(3,t.getPhone());p.setString(4,t.getEmail());p.executeUpdate();}return null;});
-    }
-    public void updateTeacher(TeacherRecord t,String newPassword) throws SQLException {
-        inTransaction(c->{try(PreparedStatement p=c.prepareStatement("UPDATE teachers SET full_name=?,phone=?,email=? WHERE teacher_id=?")){p.setString(1,t.getFullName());p.setString(2,t.getPhone());p.setString(3,t.getEmail());p.setInt(4,t.getTeacherId());p.executeUpdate();}
-            try(PreparedStatement p=c.prepareStatement("UPDATE users SET username=? WHERE user_id=? AND role='teacher'")){p.setString(1,t.getUsername());p.setInt(2,t.getUserId());p.executeUpdate();}
-            if(newPassword!=null&&!newPassword.isBlank())updatePassword(c,t.getUserId(),newPassword);return null;});
-    }
-    public void deleteTeacher(int userId) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("DELETE FROM users WHERE user_id=? AND role='teacher'")){p.setInt(1,userId);p.executeUpdate();}}
-
-    public List<CourseAssignmentRecord> getAssignments() throws SQLException {
-        List<CourseAssignmentRecord> rows=new ArrayList<>();
-        String sql="SELECT t.teacher_id,t.full_name,s.subject_id,s.subject_name,m.major_name,s.credits,s.year,s.semester FROM teacher_subjects ts JOIN teachers t ON t.teacher_id=ts.teacher_id JOIN subjects s ON s.subject_id=ts.subject_id LEFT JOIN majors m ON m.major_id=s.major_id ORDER BY t.full_name,s.subject_name";
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql);ResultSet r=p.executeQuery()){while(r.next())rows.add(new CourseAssignmentRecord(r.getInt("teacher_id"),r.getString("full_name"),r.getInt("subject_id"),r.getString("subject_name"),r.getString("major_name"),r.getInt("credits"),r.getInt("year"),r.getInt("semester")));}
-        return rows;
-    }
-    public void assignSubject(int teacherId,int subjectId) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("INSERT INTO teacher_subjects(teacher_id,subject_id) VALUES(?,?) ON CONFLICT DO NOTHING")){p.setInt(1,teacherId);p.setInt(2,subjectId);p.executeUpdate();}}
-    public void unassignSubject(int teacherId,int subjectId) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("DELETE FROM teacher_subjects WHERE teacher_id=? AND subject_id=?")){p.setInt(1,teacherId);p.setInt(2,subjectId);p.executeUpdate();}}
-
-    public List<SubjectRecord> getSubjects(Integer majorId,Integer year) throws SQLException {
-        List<SubjectRecord> rows=new ArrayList<>();StringBuilder sql=new StringBuilder("SELECT s.subject_id,s.subject_name,s.major_id,COALESCE(m.major_name,'Unassigned') major_name,s.credits,s.year,s.semester FROM subjects s LEFT JOIN majors m ON m.major_id=s.major_id WHERE 1=1 ");
-        if(majorId!=null)sql.append("AND s.major_id=? ");if(year!=null)sql.append("AND s.year=? ");sql.append("ORDER BY major_name,s.year,s.semester,s.subject_name");
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql.toString())){int i=1;if(majorId!=null)p.setInt(i++,majorId);if(year!=null)p.setInt(i,year);try(ResultSet r=p.executeQuery()){while(r.next())rows.add(new SubjectRecord(r.getInt("subject_id"),r.getString("subject_name"),r.getInt("major_id"),r.getString("major_name"),r.getInt("credits"),r.getInt("year"),r.getInt("semester")));}}
-        return rows;
-    }
-    public void addSubject(SubjectRecord s) throws SQLException {String sql="INSERT INTO subjects(major_id,subject_name,credits,year,semester) VALUES(?,?,?,?,?)";try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql)){bindSubject(p,s);p.executeUpdate();}}
-    public void updateSubject(SubjectRecord s) throws SQLException {String sql="UPDATE subjects SET major_id=?,subject_name=?,credits=?,year=?,semester=? WHERE subject_id=?";try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql)){bindSubject(p,s);p.setInt(6,s.getSubjectId());p.executeUpdate();}}
-    public void deleteSubject(int id) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("DELETE FROM subjects WHERE subject_id=?")){p.setInt(1,id);p.executeUpdate();}}
-
-    public List<StandingRecord> getStandings(int year,int semester,String status) throws SQLException {
-        List<StandingRecord> rows=new ArrayList<>();StringBuilder sql=new StringBuilder("SELECT s.student_id,s.full_name,COALESCE(m.major_name,'Unassigned') major_name,s.current_year,s.current_semester,sr.semester_avg,sr.gpa,COALESCE(UPPER(sr.promotion_status),'IN_PROGRESS') status,s.user_id FROM students s LEFT JOIN majors m ON m.major_id=s.major_id LEFT JOIN semester_results sr ON sr.student_id=s.student_id AND sr.year=? AND sr.semester=? WHERE ((s.current_year=? AND s.current_semester=?) OR sr.result_id IS NOT NULL) ");
-        if(status!=null&&!status.equalsIgnoreCase("ALL"))sql.append("AND UPPER(COALESCE(sr.promotion_status,'IN_PROGRESS'))=? ");sql.append("ORDER BY s.student_id");
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql.toString())){p.setInt(1,year);p.setInt(2,semester);p.setInt(3,year);p.setInt(4,semester);if(status!=null&&!status.equalsIgnoreCase("ALL"))p.setString(5,status.toUpperCase());try(ResultSet r=p.executeQuery()){while(r.next())rows.add(new StandingRecord(r.getString("student_id"),r.getString("full_name"),r.getString("major_name"),r.getInt("current_year"),r.getInt("current_semester"),r.getObject("semester_avg")==null?null:r.getDouble("semester_avg"),r.getObject("gpa")==null?null:r.getDouble("gpa"),r.getString("status"),r.getInt("user_id")));}}
-        return rows;
-    }
-    public int promotePassed(int year,int semester) throws SQLException {
-        return inTransaction(c->{List<String> ids=new ArrayList<>();String q="SELECT s.student_id FROM students s JOIN semester_results sr ON sr.student_id=s.student_id AND sr.year=? AND sr.semester=? WHERE s.current_year=? AND s.current_semester=? AND UPPER(sr.promotion_status)='PASSED' FOR UPDATE";
-            try(PreparedStatement p=c.prepareStatement(q)){p.setInt(1,year);p.setInt(2,semester);p.setInt(3,year);p.setInt(4,semester);try(ResultSet r=p.executeQuery()){while(r.next())ids.add(r.getString(1));}}
-            for(String id:ids)promoteOne(c,id,year,semester);return ids.size();});
-    }
-    public void promoteOne(String id,int year,int semester) throws SQLException {inTransaction(c->{promoteOne(c,id,year,semester);return null;});}
-    private void promoteOne(Connection c,String id,int year,int semester) throws SQLException {
-        String status=(year==4&&semester==2)?"GRADUATED":"PROMOTED";
-        if(!(year==4&&semester==2)){int nextYear=semester==1?year:year+1;int nextSem=semester==1?2:1;try(PreparedStatement p=c.prepareStatement("UPDATE students SET current_year=?,current_semester=? WHERE student_id=? AND current_year=? AND current_semester=?")){p.setInt(1,nextYear);p.setInt(2,nextSem);p.setString(3,id);p.setInt(4,year);p.setInt(5,semester);p.executeUpdate();}}
-        try(PreparedStatement p=c.prepareStatement("UPDATE semester_results SET promotion_status=? WHERE student_id=? AND year=? AND semester=?")){p.setString(1,status);p.setString(2,id);p.setInt(3,year);p.setInt(4,semester);p.executeUpdate();}
-    }
-    public void keepForRepeat(String id,int year,int semester) throws SQLException {
-        inTransaction(c->{try(PreparedStatement p=c.prepareStatement("UPDATE students SET current_year=?,current_semester=? WHERE student_id=?")){p.setInt(1,year);p.setInt(2,semester);p.setString(3,id);p.executeUpdate();}
-            try(PreparedStatement p=c.prepareStatement("INSERT INTO semester_results(student_id,year,semester,promotion_status) VALUES(?,?,?,'FAILED') ON CONFLICT(student_id,year,semester) DO UPDATE SET promotion_status='FAILED'")){p.setString(1,id);p.setInt(2,year);p.setInt(3,semester);p.executeUpdate();}return null;});
-    }
-
-    private void execute(String sql,String value)throws SQLException{try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql)){p.setString(1,value);p.executeUpdate();}}
-    private int insertUser(Connection c,String sql,String username,String password)throws SQLException{try(PreparedStatement p=c.prepareStatement(sql)){p.setString(1,username.trim());p.setString(2,BCrypt.hashpw(password,BCrypt.gensalt()));try(ResultSet r=p.executeQuery()){r.next();return r.getInt(1);}}}
-    private void updatePassword(Connection c,int userId,String password)throws SQLException{try(PreparedStatement p=c.prepareStatement("UPDATE users SET password_hash=? WHERE user_id=?")){p.setString(1,BCrypt.hashpw(password,BCrypt.gensalt()));p.setInt(2,userId);p.executeUpdate();}}
-    private void bindStudent(PreparedStatement p,Student s,int uid)throws SQLException{p.setString(1,s.getStudentId());p.setInt(2,uid);p.setInt(3,s.getMajorId());p.setString(4,s.getFullName());p.setDate(5,s.getDateOfBirth()==null?null:Date.valueOf(s.getDateOfBirth()));p.setString(6,s.getGender());p.setString(7,s.getPhone());p.setString(8,s.getEmail());p.setInt(9,s.getCurrentYear());p.setInt(10,s.getCurrentSemester());}
-    private void bindSubject(PreparedStatement p,SubjectRecord s)throws SQLException{p.setInt(1,s.getMajorId());p.setString(2,s.getSubjectName());p.setInt(3,s.getCredits());p.setInt(4,s.getYear());p.setInt(5,s.getSemester());}
-    private Student mapStudent(ResultSet r)throws SQLException{Date d=r.getDate("date_of_birth");return new Student(r.getString("student_id"),r.getInt("user_id"),r.getInt("major_id"),r.getString("major_name"),r.getString("full_name"),d==null?null:d.toLocalDate(),r.getString("gender"),r.getString("phone"),r.getString("email"),r.getInt("current_year"),r.getInt("current_semester"));}
-    @FunctionalInterface private interface SqlWork<T>{T run(Connection c)throws SQLException;}
-    private <T>T inTransaction(SqlWork<T> work)throws SQLException{try(Connection c=DatabaseConnection.getConnection()){c.setAutoCommit(false);try{T value=work.run(c);c.commit();return value;}catch(SQLException|RuntimeException e){c.rollback();throw e;}}}
-
-    public static class DashboardSummary {private final int students,teachers,subjects,ready;public DashboardSummary(int s,int t,int c,int r){students=s;teachers=t;subjects=c;ready=r;}public int getStudents(){return students;}public int getTeachers(){return teachers;}public int getSubjects(){return subjects;}public int getReady(){return ready;}}
-    public static class MajorSummary {private final int majorId,studentCount;private final String majorName;public MajorSummary(int id,String name,int count){majorId=id;majorName=name;studentCount=count;}public int getMajorId(){return majorId;}public String getMajorName(){return majorName;}public int getStudentCount(){return studentCount;}}
-    public static class MajorRecord {private final int majorId;private final String majorName;public MajorRecord(int id,String name){majorId=id;majorName=name;}public int getMajorId(){return majorId;}public String getMajorName(){return majorName;}@Override public String toString(){return majorName;}}
-    public static class TeacherRecord {private final int teacherId,userId,assignedCount;private final String username,fullName,phone,email;public TeacherRecord(int tid,int uid,String u,String n,String p,String e,int count){teacherId=tid;userId=uid;username=u;fullName=n;phone=p;email=e;assignedCount=count;}public int getTeacherId(){return teacherId;}public int getUserId(){return userId;}public String getUsername(){return username;}public String getFullName(){return fullName;}public String getPhone(){return phone;}public String getEmail(){return email;}public int getAssignedCount(){return assignedCount;}@Override public String toString(){return fullName+" ("+username+")";}}
-    public static class SubjectRecord {private final int subjectId,majorId,credits,year,semester;private final String subjectName,majorName;public SubjectRecord(int id,String name,int mid,String mn,int cr,int y,int sem){subjectId=id;subjectName=name;majorId=mid;majorName=mn;credits=cr;year=y;semester=sem;}public int getSubjectId(){return subjectId;}public String getSubjectName(){return subjectName;}public int getMajorId(){return majorId;}public String getMajorName(){return majorName;}public int getCredits(){return credits;}public int getYear(){return year;}public int getSemester(){return semester;}@Override public String toString(){return subjectName+" (Y"+year+" S"+semester+")";}}
-    public static class CourseAssignmentRecord {private final int teacherId,subjectId,credits,year,semester;private final String teacherName,subjectName,majorName;public CourseAssignmentRecord(int ti,String tn,int si,String sn,String mn,int cr,int y,int se){teacherId=ti;teacherName=tn;subjectId=si;subjectName=sn;majorName=mn;credits=cr;year=y;semester=se;}public int getTeacherId(){return teacherId;}public int getSubjectId(){return subjectId;}public int getCredits(){return credits;}public int getYear(){return year;}public int getSemester(){return semester;}public String getTeacherName(){return teacherName;}public String getSubjectName(){return subjectName;}public String getMajorName(){return majorName;}}
-    public static class StandingRecord {private final String studentId,fullName,majorName,status;private final int year,semester,userId;private final Double average,gpa;public StandingRecord(String id,String name,String major,int y,int s,Double a,Double g,String st,int uid){studentId=id;fullName=name;majorName=major;year=y;semester=s;average=a;gpa=g;status=st;userId=uid;}public String getStudentId(){return studentId;}public String getFullName(){return fullName;}public String getMajorName(){return majorName;}public int getYear(){return year;}public int getSemester(){return semester;}public Double getAverage(){return average;}public Double getGpa(){return gpa;}public String getStatus(){return status;}public int getUserId(){return userId;}}
-}
+    public ObservableList<Map<String, Object>> getAllTeachers() {
+        ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
+        String sql = """
+            SELECT t.teacher_id, t.user_id, u.username, t.full_name, t.phone, t.email,
+                   COUNT(ts.subject_id) AS class_count
+            FROM teachers t
+            LEFT JOIN users u ON t.user_id = u.user_id
+            LEFT JOIN teacher_subjects ts ON t.teacher_id = ts.teacher_id
+            GROUP BY t.teacher_id, t.user_id, u.username, t.full_name, t.phone, t.email
+            ORDER BY t.teacher_id ASC
+        """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("teacher_id", rs.getInt("teacher_id"));
+                row.put("user_id", rs.getInt("user_id"));
+                row.put("username", rs.getString("username"));
+                row.put("full_name", rs.getString("full_name"));
+                row.put("phone", rs.getString("phone"));
+                row.put("email", rs.getString("email"));
+                row.put("class_count", rs.getInt("class_count"));
+                list.add(row);
+                }
+                } catch (Exception e) {
+                e.printStackTrace();
+                }
+                return list;
+                }
+                public boolean insertTeacher(String username, String passwordHash, String fullName, String phone, String email) {
+                String userSql = "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'teacher') RETURNING user_id";
+                String tchSql  = "INSERT INTO teachers (user_id, full_name, phone, email) VALUES (?, ?, ?, ?)";
+                Connection conn = null;
+                try {
+                conn = DatabaseConnection.getConnection();
+                conn.setAutoCommit(false);
+                int userId;
+                try (PreparedStatement psUser = conn.prepareStatement(userSql)) {
+                psUser.setString(1, username);
+                psUser.setString(2, (passwordHash == null || passwordHash.isBlank()) ? "123456" : passwordHash);
+                ResultSet rs = psUser.executeQuery();
+                rs.next();
+                userId = rs.getInt(1);
+                }
+                try (PreparedStatement psTch = conn.prepareStatement(tchSql)) {
+                psTch.setInt(1, userId);
+                psTch.setString(2, fullName);
+                psTch.setString(3, phone);
+                psTch.setString(4, email);
+                psTch.executeUpdate();
+                }
+                conn.commit();
+                return true;
+                } catch (SQLException e) {
+                System.err.println("INSERT TEACHER SQL ERROR: " + e.getMessage());
+                try { if (conn != null) conn.rollback(); } catch (SQLException ignored) {}
+                return false;
+                } finally {
+                try { if (conn != null) conn.setAutoCommit(true); } catch (SQLException ignored) {}
+                }
+                }
+                public boolean updateTeacher(int teacherId, String fullName, String phone, String email) {
+                String sql = "UPDATE teachers SET full_name = ?, phone = ?, email = ? WHERE teacher_id = ?";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, fullName);
+                ps.setString(2, phone);
+                ps.setString(3, email);
+                ps.setInt(4, teacherId);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public ObservableList<Map<String, Object>> getAllAssignments() {
+                ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
+                String sql = """
+                SELECT ts.teacher_id, ts.subject_id, t.full_name AS teacher_name,
+                sub.subject_name, m.major_name, sub.year, sub.semester
+                FROM teacher_subjects ts
+                JOIN teachers t ON ts.teacher_id = t.teacher_id
+                JOIN subjects sub ON ts.subject_id = sub.subject_id
+                LEFT JOIN majors m ON sub.major_id = m.major_id
+                ORDER BY t.full_name, sub.year, sub.semester
+                """;
+                try (Connection conn = DatabaseConnection.getConnection();
+                Statement st = conn.createStatement();
+                ResultSet rs = st.executeQuery(sql)) {
+                while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("teacher_id", rs.getInt("teacher_id"));
+                row.put("subject_id", rs.getInt("subject_id"));
+                row.put("teacher_name", rs.getString("teacher_name"));
+                row.put("subject_name", rs.getString("subject_name"));
+                row.put("major_name", rs.getString("major_name"));
+                row.put("year", rs.getInt("year"));
+                row.put("semester", rs.getInt("semester"));
+                list.add(row);
+                }
+                } catch (Exception e) {
+                e.printStackTrace();
+                }
+                return list;
+                }
+                public boolean assignSubjectToTeacher(int teacherId, int subjectId) {
+                String sql = "INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES (?, ?)";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, teacherId);
+                ps.setInt(2, subjectId);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public boolean removeTeacherAssignment(int teacherId, int subjectId) {
+                String sql = "DELETE FROM teacher_subjects WHERE teacher_id = ? AND subject_id = ?";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, teacherId);
+                ps.setInt(2, subjectId);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public Map<String, Integer> getMajorMap() {
+                Map<String, Integer> map = new HashMap<>();
+                String sql = "SELECT major_id, major_name FROM majors ORDER BY major_name";
+                try (Connection conn = DatabaseConnection.getConnection();
+                Statement st = conn.createStatement();
+                ResultSet rs = st.executeQuery(sql)) {
+                while (rs.next()) {
+                map.put(rs.getString("major_name"), rs.getInt("major_id"));
+                }
+                } catch (Exception e) {
+                e.printStackTrace();
+                }
+                return map;
+                }
+                public boolean insertMajor(String majorName) {
+                String sql = "INSERT INTO majors (major_name) VALUES (?)";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, majorName);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public boolean renameMajor(int majorId, String newName) {
+                String sql = "UPDATE majors SET major_name = ? WHERE major_id = ?";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, newName);
+                ps.setInt(2, majorId);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public ObservableList<Map<String, Object>> getAllSubjects() {
+                ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
+                String sql = """
+                SELECT sub.subject_id, sub.subject_name, sub.credits, sub.year, sub.semester,
+                sub.major_id, m.major_name
+                FROM subjects sub
+                LEFT JOIN majors m ON sub.major_id = m.major_id
+                ORDER BY m.major_name, sub.year, sub.semester, sub.subject_id
+                """;
+                try (Connection conn = DatabaseConnection.getConnection();
+                Statement st = conn.createStatement();
+                ResultSet rs = st.executeQuery(sql)) {
+                while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("subject_id", rs.getInt("subject_id"));
+                row.put("subject_name", rs.getString("subject_name"));
+                row.put("credits", rs.getInt("credits"));
+                row.put("year", rs.getInt("year"));
+                row.put("semester", rs.getInt("semester"));
+                row.put("major_id", rs.getInt("major_id"));
+                row.put("major_name", rs.getString("major_name"));
+                list.add(row);
+                }
+                } catch (Exception e) {
+                e.printStackTrace();
+                }
+                return list;
+                }
+                public boolean insertSubject(int majorId, String subjectName, int credits, int year, int semester) {
+                String sql = "INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES (?, ?, ?, ?, ?)";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, majorId);
+                ps.setString(2, subjectName);
+                ps.setInt(3, credits);
+                ps.setInt(4, year);
+                ps.setInt(5, semester);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public boolean updateSubject(int subjectId, int majorId, String subjectName, int credits, int year, int semester) {
+                String sql = "UPDATE subjects SET major_id = ?, subject_name = ?, credits = ?, year = ?, semester = ? WHERE subject_id = ?";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, majorId);
+                ps.setString(2, subjectName);
+                ps.setInt(3, credits);
+                ps.setInt(4, year);
+                ps.setInt(5, semester);
+                ps.setInt(6, subjectId);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public ObservableList<Map<String, Object>> getSemesterResults(Integer yearFilter, Integer semFilter, String statusFilter) {
+                ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
+                StringBuilder sql = new StringBuilder("""
+                SELECT sr.result_id, sr.student_id, s.full_name, m.major_name,
+                sr.year, sr.semester, sr.semester_avg, sr.gpa, sr.promotion_status
+                FROM semester_results sr
+                JOIN students s ON sr.student_id = s.student_id
+                LEFT JOIN majors m ON s.major_id = m.major_id
+                WHERE 1=1
+                """);
+                if (yearFilter != null) sql.append(" AND sr.year = ").append(yearFilter);
+                if (semFilter != null)  sql.append(" AND sr.semester = ").append(semFilter);
+                if (statusFilter != null && !statusFilter.equals("All")) {
+                sql.append(" AND sr.promotion_status = '").append(statusFilter).append("'");
+                }
+                sql.append(" ORDER BY sr.student_id ASC");
+                try (Connection conn = DatabaseConnection.getConnection();
+                Statement st = conn.createStatement();
+                ResultSet rs = st.executeQuery(sql.toString())) {
+                while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("result_id", rs.getInt("result_id"));
+                row.put("student_id", rs.getString("student_id"));
+                row.put("full_name", rs.getString("full_name"));
+                row.put("major_name", rs.getString("major_name"));
+                row.put("year", rs.getInt("year"));
+                row.put("semester", rs.getInt("semester"));
+                row.put("semester_avg", rs.getDouble("semester_avg"));
+                row.put("gpa", rs.getDouble("gpa"));
+                row.put("promotion_status", rs.getString("promotion_status"));
+                list.add(row);
+                }
+                } catch (Exception e) {
+                e.printStackTrace();
+                }
+                return list;
+                }
+                public boolean promoteSingleStudent(String studentId, int year, int semester) {
+                String updateStuSql;
+                String updateResSql;
+                if (semester == 1) {
+                updateStuSql = "UPDATE students SET current_semester = 2 WHERE student_id = ?";
+                updateResSql = "UPDATE semester_results SET promotion_status = 'Promoted' WHERE student_id = ? AND year = ? AND semester = ?";
+                } else if (year < 4) {
+                updateStuSql = "UPDATE students SET current_year = current_year + 1, current_semester = 1 WHERE student_id = ?";
+                updateResSql = "UPDATE semester_results SET promotion_status = 'Promoted' WHERE student_id = ? AND year = ? AND semester = ?";
+                } else {
+                updateStuSql = null;
+                updateResSql = "UPDATE semester_results SET promotion_status = 'Graduated' WHERE student_id = ? AND year = ? AND semester = ?";
+                }
+                Connection conn = null;
+                try {
+                conn = DatabaseConnection.getConnection();
+                conn.setAutoCommit(false);
+                if (updateStuSql != null) {
+                try (PreparedStatement ps1 = conn.prepareStatement(updateStuSql)) {
+                ps1.setString(1, studentId);
+                ps1.executeUpdate();
+                }
+                }
+                try (PreparedStatement ps2 = conn.prepareStatement(updateResSql)) {
+                ps2.setString(1, studentId);
+                ps2.setInt(2, year);
+                ps2.setInt(3, semester);
+                ps2.executeUpdate();
+                }
+                conn.commit();
+                return true;
+                } catch (SQLException e) {
+                try { if (conn != null) conn.rollback(); } catch (SQLException ignored) {}
+                return false;
+                } finally {
+                try { if (conn != null) conn.setAutoCommit(true); } catch (SQLException ignored) {}
+                }
+                }
+                public boolean repeatSingleStudent(String studentId, int year, int semester) {
+                String sql = "UPDATE semester_results SET promotion_status = 'In Progress' WHERE student_id = ? AND year = ? AND semester = ?";
+                try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, studentId);
+                ps.setInt(2, year);
+                ps.setInt(3, semester);
+                return ps.executeUpdate() > 0;
+                } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+                }
+                }
+                public int batchPromoteEligibleStudents(int year, int semester) {
+                String updateStuSql;
+                String updateResSql;
+                if (semester == 1) {
+                updateStuSql = """
+                UPDATE students SET current_semester = 2
+                WHERE current_year = ? AND current_semester = 1
+                AND student_id IN (
+                SELECT student_id FROM semester_results
+                WHERE year = ? AND semester = 1 AND promotion_status = 'Passed'
+                )
+                """;
+                updateResSql = "UPDATE semester_results SET promotion_status = 'Promoted' WHERE year = ? AND semester = 1 AND promotion_status = 'Passed'";
+                } else if (year < 4) {
+                updateStuSql = """
+                UPDATE students SET current_year = current_year + 1, current_semester = 1
+                WHERE current_year = ? AND current_semester = 2
+                AND student_id IN (
+                SELECT student_id FROM semester_results
+                WHERE year = ? AND semester = 2 AND promotion_status = 'Passed'
+                )
+                """;
+                updateResSql = "UPDATE semester_results SET promotion_status = 'Promoted' WHERE year = ? AND semester = 2 AND promotion_status = 'Passed'";
+                } else {
+                updateStuSql = null;
+                updateResSql = "UPDATE semester_results SET promotion_status = 'Graduated' WHERE year = ? AND semester = 2 AND promotion_status = 'Passed'";
+                }
+                Connection conn = null;
+                try {
+                conn = DatabaseConnection.getConnection();
+                conn.setAutoCommit(false);
+                if (updateStuSql != null) {
+                try (PreparedStatement ps1 = conn.prepareStatement(updateStuSql)) {
+                ps1.setInt(1, year);
+                ps1.setInt(2, year);
+                ps1.executeUpdate();
+                }
+                }
+                int updated;
+                try (PreparedStatement ps2 = conn.prepareStatement(updateResSql)) {
+                ps2.setInt(1, year);
+                updated = ps2.executeUpdate();
+                }
+                conn.commit();
+                return updated;
+                } catch (SQLException e) {
+                try { if (conn != null) conn.rollback(); } catch (SQLException ignored) {}
+                return 0;
+                } finally {
+                try { if (conn != null) conn.setAutoCommit(true); } catch (SQLException ignored) {}
+                }
+                }
+                }
