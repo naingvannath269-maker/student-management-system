@@ -1,20 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.sms.controller.AdminPromotionsController" spacing="12" styleClass="page-content">
-    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
-    <Label text="End-of-term academic standing" styleClass="section-title"/>
-    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="panel">
-        <Label text="Year" styleClass="field-label"/><ComboBox fx:id="yearCombo" prefWidth="90"/>
-        <Label text="Semester" styleClass="field-label"/><ComboBox fx:id="semesterCombo" prefWidth="100"/>
-        <Label text="Status" styleClass="field-label"/><ComboBox fx:id="statusCombo" prefWidth="180"/>
-        <Button text="Refresh" onAction="#handleRefresh" styleClass="secondary-button"/>
-        <Region HBox.hgrow="ALWAYS"/>
-        <Button text="Promote all PASSED" onAction="#handleBatchPromote" styleClass="primary-button"/>
-    </HBox>
-    <Label text="Batch promotion advances only PASSED students. Semester 1 advances to Semester 2; Semester 2 advances to the next year. Year 4 / Semester 2 becomes GRADUATED." wrapText="true" styleClass="hint"/>
-    <TableView fx:id="standingTable" VBox.vgrow="ALWAYS" styleClass="data-table"><placeholder><Label text="No students or semester results for this term."/></placeholder><columns>
-        <TableColumn fx:id="idColumn" text="Student ID" prefWidth="100"/><TableColumn fx:id="nameColumn" text="Full name" prefWidth="190"/><TableColumn fx:id="majorColumn" text="Major" prefWidth="190"/><TableColumn fx:id="yearColumn" text="Current year" prefWidth="90"/><TableColumn fx:id="semesterColumn" text="Current sem." prefWidth="95"/><TableColumn fx:id="averageColumn" text="Average" prefWidth="95"/><TableColumn fx:id="gpaColumn" text="GPA" prefWidth="70"/><TableColumn fx:id="statusColumn" text="Standing" prefWidth="120"/><TableColumn fx:id="promoteColumn" text="Manual promote" prefWidth="120" sortable="false"/><TableColumn fx:id="repeatColumn" text="Repeat term" prefWidth="100" sortable="false"/>
-    </columns><columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy></TableView>
-</VBox>
+
+<StackPane xmlns="http://javafx.com"
+           xmlns:fx="http://javafx.com"
+           fx:controller="com.sms.controller.AdminPromotionsController">
+
+    <!-- MAIN PAGE -->
+    <VBox spacing="14.0">
+        <Label text="Promotions &amp; Academic Standing" styleClass="page-title"/>
+
+        <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="card-panel">
+            <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+            <Label text="Term:" styleClass="field-caption"/>
+            <ComboBox fx:id="cbPromYear" promptText="Year 1" styleClass="light-input"/>
+            <ComboBox fx:id="cbPromSem" promptText="Semester 1" styleClass="light-input"/>
+            <Label text="Status:" styleClass="field-caption"/>
+            <ComboBox fx:id="cbPromStatus" promptText="All" styleClass="light-input"/>
+            <ComboBox fx:id="cbPromMajor" promptText="Major" styleClass="light-input"/>
+            <Button text="Apply" onAction="#applyFilter" styleClass="primary-btn"/>
+        </HBox>
+
+        <HBox spacing="24.0" alignment="CENTER_LEFT" styleClass="card-panel">
+            <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
+            <Label fx:id="lblPromSummary" text="Summary:   Passed 0   |   Failed 0   |   In Progress 0" styleClass="section-title"/>
+        </HBox>
+
+        <TableView fx:id="tblPromotion" VBox.vgrow="ALWAYS" styleClass="light-table">
+            <columns>
+                <TableColumn fx:id="colPromId" prefWidth="135" minWidth="130" text="ID"/>
+                <TableColumn fx:id="colPromName" prefWidth="185" minWidth="160" text="NAME"/>
+                <TableColumn fx:id="colPromMajor" prefWidth="195" minWidth="175" text="MAJOR"/>
+                <TableColumn fx:id="colPromTerm" prefWidth="90" minWidth="85" text="TERM"/>
+                <TableColumn fx:id="colPromAvg" prefWidth="95" minWidth="85" text="AVG %"/>
+                <TableColumn fx:id="colPromGpa" prefWidth="85" minWidth="80" text="GPA"/>
+                <TableColumn fx:id="colPromStatus" prefWidth="145" minWidth="135" text="STATUS"/>
+                <TableColumn fx:id="colPromAction" prefWidth="115" minWidth="110" text="ACTION"/>
+            </columns>
+        </TableView>
+
+        <HBox alignment="CENTER_LEFT" styleClass="card-panel">
+            <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
+            <Label fx:id="lblEligibleCount" text="0 students eligible for promotion" styleClass="section-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Batch Promote Eligible ▶" onAction="#openBatchPromoteModal" styleClass="primary-btn"/>
+        </HBox>
+    </VBox>
+
+    <!-- POPUP OVERLAY -->
+    <StackPane fx:id="modalOverlay" visible="false" managed="false" styleClass="modal-backdrop">
+
+        <!-- Modal: Batch Promote Confirmation -->
+        <VBox fx:id="modalBatchPromote" visible="false" managed="false" maxWidth="420.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+            <HBox alignment="CENTER_LEFT">
+                <Label fx:id="lblBatchTitle" text="Promote 0 students?" styleClass="section-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
+            </HBox>
+            <Label text="• Semester 1  →  Semester 2 (same year)" styleClass="muted-small"/>
+            <Label text="• Year 1–3, Sem 2  →  Next year, Semester 1" styleClass="muted-small"/>
+            <Label text="• Year 4, Sem 2  →  GRADUATED" styleClass="muted-small"/>
+            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
+                <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
+                <Button text="Confirm" onAction="#confirmBatchPromote" styleClass="primary-btn"/>
+            </HBox>
+        </VBox>
+
+    </StackPane>
+</StackPane>

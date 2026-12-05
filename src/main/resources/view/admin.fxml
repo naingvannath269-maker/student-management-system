@@ -1,23 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.sms.controller.AdminController" prefWidth="1400" prefHeight="700" minWidth="1180" minHeight="660"
-            stylesheets="@../css/admin.css" styleClass="admin-root">
-    <top><HBox alignment="CENTER_LEFT" spacing="12" styleClass="header-bar">
-        <VBox spacing="3" HBox.hgrow="ALWAYS"><Label text="ADMINISTRATION" styleClass="eyebrow"/><Label text="School Management" styleClass="page-title"/></VBox>
-        <Button text="Refresh all" onAction="#handleRefresh" styleClass="secondary-button"/>
-        <Button fx:id="logoutButton" text="Log out" onAction="#handleLogout" styleClass="secondary-button"/>
-    </HBox></top>
-    <center><TabPane fx:id="adminTabs" styleClass="management-tabs" tabClosingPolicy="UNAVAILABLE">
-        <tabs>
-            <Tab text="Overview"><fx:include fx:id="dashboardPage" source="admin-dashboard.fxml"/></Tab>
-            <Tab text="Students"><fx:include fx:id="studentsPage" source="admin-students.fxml"/></Tab>
-            <Tab text="Teachers &amp; Assignments"><fx:include fx:id="teachersPage" source="admin-teachers.fxml"/></Tab>
-            <Tab text="Subjects &amp; Majors"><fx:include fx:id="curriculumPage" source="admin-curriculum.fxml"/></Tab>
-            <Tab text="Promotions"><fx:include fx:id="promotionsPage" source="admin-promotions.fxml"/></Tab>
-        </tabs>
-    </TabPane></center>
-    <padding><Insets top="0" right="16" bottom="16" left="16"/></padding>
+
+<BorderPane prefHeight="740.0" prefWidth="1220.0"
+            xmlns="http://javafx.com"
+            xmlns:fx="http://javafx.com"
+            fx:controller="com.sms.controller.AdminController"
+            stylesheets="@../css/admin.css"
+            styleClass="root-pane">
+
+    <left>
+        <VBox prefWidth="225.0" spacing="10.0" styleClass="sidebar">
+            <padding><Insets top="24.0" right="16.0" bottom="24.0" left="16.0"/></padding>
+
+            <Label text="SCHOOL ADMIN" styleClass="brand-title"/>
+            <Label fx:id="lblAdminName" text="Admin" maxWidth="Infinity" styleClass="user-badge-pill"/>
+            <Label text="ROLE: ADMINISTRATOR" styleClass="brand-role">
+                <padding><Insets bottom="10.0"/></padding>
+            </Label>
+
+            <Button fx:id="btnNavDashboard" text="Dashboard" maxWidth="Infinity" onAction="#showDashboard" styleClass="nav-btn, nav-btn-active"/>
+            <Button fx:id="btnNavStudents" text="Students" maxWidth="Infinity" onAction="#showStudents" styleClass="nav-btn"/>
+            <Button fx:id="btnNavTeachers" text="Teachers" maxWidth="Infinity" onAction="#showTeachers" styleClass="nav-btn"/>
+            <Button fx:id="btnNavSubjects" text="Subjects &amp; Majors" maxWidth="Infinity" onAction="#showCurriculum" styleClass="nav-btn"/>
+            <Button fx:id="btnNavPromotion" text="Promotion" maxWidth="Infinity" onAction="#showPromotions" styleClass="nav-btn"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button text="Logout" maxWidth="Infinity" onAction="#handleLogout" styleClass="logout-btn"/>
+        </VBox>
+    </left>
+
+    <center>
+        <!-- Sub-pages load dynamically right here -->
+        <StackPane fx:id="contentArea">
+            <padding><Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/></padding>
+        </StackPane>
+    </center>
 </BorderPane>
