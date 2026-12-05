@@ -210,14 +210,15 @@ public class AdminStudentsController {
             return;
         }
 
+        boolean saved;
         if (isEditMode) {
-            adminDAO.updateStudent(String.valueOf(selectedStudent.get("student_id")), txtModalStuName.getText(), cbModalStuGender.getValue(),
+            saved = adminDAO.updateStudent(String.valueOf(selectedStudent.get("student_id")), txtModalStuName.getText(), cbModalStuGender.getValue(),
                     dob, majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText());
         } else {
             try {
                 String studentId = adminDAO.getNextStudentId();
                 txtModalStuId.setText(studentId);
-                adminDAO.insertStudent(studentId, txtModalStuName.getText(), cbModalStuGender.getValue(),
+                saved = adminDAO.insertStudent(studentId, txtModalStuName.getText(), cbModalStuGender.getValue(),
                         dob, majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText(), txtModalStuPass.getText());
             } catch (IllegalStateException e) {
                 Alert alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
@@ -225,6 +226,13 @@ public class AdminStudentsController {
                 alert.showAndWait();
                 return;
             }
+        }
+        if (!saved) {
+            Alert alert = new Alert(Alert.AlertType.ERROR,
+                    "The student was not saved. Check the database console for the exact error and verify the student ID sequence migration has been run.");
+            alert.setHeaderText("Student save failed");
+            alert.showAndWait();
+            return;
         }
         loadStudentsTable();
         closeModals();
