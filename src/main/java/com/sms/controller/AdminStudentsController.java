@@ -1,6 +1,7 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
+import com.sms.util.IdFormat;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -9,6 +10,8 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
 import java.sql.Date;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +38,8 @@ public class AdminStudentsController {
 
     @FXML
     public void initialize() {
+        DateInputSupport.configure(dpModalStuDob);
+
         majorMap = adminDAO.getMajorMap();
         ObservableList<String> majors = FXCollections.observableArrayList(majorMap.keySet());
         cbStuMajor.setItems(majors);
@@ -46,10 +51,13 @@ public class AdminStudentsController {
         cbStuSem.setItems(FXCollections.observableArrayList("1", "2"));
         cbModalStuSem.setItems(FXCollections.observableArrayList("1", "2"));
 
-        colStuId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("student_id"))));
+        colStuId.setCellValueFactory(d -> new SimpleStringProperty(IdFormat.student(String.valueOf(d.getValue().get("student_id")))));
         colStuName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
         colStuGender.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("gender"))));
-        colStuDob.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("date_of_birth"))));
+        colStuDob.setCellValueFactory(d -> {
+            Date dob = (Date) d.getValue().get("date_of_birth");
+            return new SimpleStringProperty(DateInputSupport.format(dob == null ? null : dob.toLocalDate()));
+        });
         colStuMajor.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
         colStuYear.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("current_year"))));
         colStuSem.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("current_semester"))));
@@ -57,8 +65,8 @@ public class AdminStudentsController {
 
         colStuActions.setCellFactory(col -> new TableCell<>() {
             private final Button btnEdit = new Button("Edit");
-            private final Button btnPass = new Button("Pass");
-            private final Button btnDel  = new Button("Del");
+            private final Button btnPass = new Button("Reset");
+            private final Button btnDel  = new Button("Delete");
             private final HBox box = new HBox(5, btnEdit, btnPass, btnDel);
 
             {
@@ -99,7 +107,7 @@ public class AdminStudentsController {
 
         ObservableList<Map<String, Object>> filtered = allStudents.filtered(s -> {
             boolean matchQ = q.isEmpty()
-                    || String.valueOf(s.get("student_id")).toLowerCase().contains(q)
+                    || IdFormat.student(String.valueOf(s.get("student_id"))).toLowerCase().contains(q)
                     || String.valueOf(s.get("full_name")).toLowerCase().contains(q);
             boolean matchM = maj == null || maj.equals(String.valueOf(s.get("major_name")));
             boolean matchY = yr == null || yr.equals(String.valueOf(s.get("current_year")));
@@ -139,14 +147,8 @@ public class AdminStudentsController {
     public void openAddStudentModal() {
         isEditMode = false;
         lblStudentModalTitle.setText("Add Student");
-        try {
-            txtModalStuId.setText(adminDAO.getNextStudentId());
-        } catch (IllegalStateException e) {
-            Alert alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
-            alert.setHeaderText("Could not create student ID");
-            alert.showAndWait();
-            return;
-        }
+        txtModalStuId.clear();
+        txtModalStuId.setPromptText("Assigned automatically when saved");
         txtModalStuId.setEditable(false);
         txtModalStuName.clear();
         txtModalStuPhone.clear();
@@ -164,7 +166,7 @@ public class AdminStudentsController {
     public void openEditStudentModal() {
         isEditMode = true;
         lblStudentModalTitle.setText("Edit Student");
-        txtModalStuId.setText(String.valueOf(selectedStudent.get("student_id")));
+        txtModalStuId.setText(IdFormat.student(String.valueOf(selectedStudent.get("student_id"))));
         txtModalStuId.setEditable(false);
         txtModalStuName.setText(String.valueOf(selectedStudent.get("full_name")));
         cbModalStuGender.setValue(String.valueOf(selectedStudent.get("gender")));
@@ -181,7 +183,7 @@ public class AdminStudentsController {
     }
 
     public void openResetPasswordModal() {
-        lblResetTarget.setText("Student: " + selectedStudent.get("student_id") + " - " + selectedStudent.get("full_name"));
+        lblResetTarget.setText("Student: " + IdFormat.student(String.valueOf(selectedStudent.get("student_id"))) + " - " + selectedStudent.get("full_name"));
         txtNewPass.clear();
         txtConfirmPass.clear();
         showModal(modalResetPassword);
@@ -197,13 +199,32 @@ public class AdminStudentsController {
         if (majorId == null) return;
         int year = Integer.parseInt(cbModalStuYear.getValue());
         int sem = Integer.parseInt(cbModalStuSem.getValue());
+        LocalDate dob;
+        try {
+            dob = DateInputSupport.read(dpModalStuDob);
+        } catch (DateTimeParseException e) {
+            Alert alert = new Alert(Alert.AlertType.WARNING,
+                    "Enter a valid date of birth in DD/MM/YYYY format, and make sure it is not in the future.");
+            alert.setHeaderText("Check the date of birth");
+            alert.showAndWait();
+            return;
+        }
 
         if (isEditMode) {
-            adminDAO.updateStudent(txtModalStuId.getText(), txtModalStuName.getText(), cbModalStuGender.getValue(),
-                    dpModalStuDob.getValue(), majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText());
+            adminDAO.updateStudent(String.valueOf(selectedStudent.get("student_id")), txtModalStuName.getText(), cbModalStuGender.getValue(),
+                    dob, majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText());
         } else {
-            adminDAO.insertStudent(txtModalStuId.getText(), txtModalStuName.getText(), cbModalStuGender.getValue(),
-                    dpModalStuDob.getValue(), majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText(), txtModalStuPass.getText());
+            try {
+                String studentId = adminDAO.getNextStudentId();
+                txtModalStuId.setText(studentId);
+                adminDAO.insertStudent(studentId, txtModalStuName.getText(), cbModalStuGender.getValue(),
+                        dob, majorId, year, sem, txtModalStuPhone.getText(), txtModalStuEmail.getText(), txtModalStuPass.getText());
+            } catch (IllegalStateException e) {
+                Alert alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
+                alert.setHeaderText("Could not create student ID");
+                alert.showAndWait();
+                return;
+            }
         }
         loadStudentsTable();
         closeModals();

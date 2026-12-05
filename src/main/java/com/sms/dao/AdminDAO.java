@@ -7,12 +7,13 @@ import javafx.collections.ObservableList;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class AdminDAO {
 
     public String getNextStudentId() {
-        String sql = "SELECT 'S' || LPAD(nextval('student_id_seq')::text, 3, '0') AS student_id";
+        String sql = "SELECT 'STU-' || LPAD(nextval('student_id_seq')::text, 3, '0') AS student_id";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -285,11 +286,14 @@ public class AdminDAO {
                 ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
                 String sql = """
                 SELECT ts.teacher_id, ts.subject_id, t.full_name AS teacher_name,
-                sub.subject_name, m.major_name, sub.year, sub.semester
+                sub.subject_name, STRING_AGG(DISTINCT m.major_name, ', ' ORDER BY m.major_name) AS major_name,
+                sub.year, sub.semester
                 FROM teacher_subjects ts
                 JOIN teachers t ON ts.teacher_id = t.teacher_id
                 JOIN subjects sub ON ts.subject_id = sub.subject_id
-                LEFT JOIN majors m ON sub.major_id = m.major_id
+                LEFT JOIN subject_majors sm ON sm.subject_id = sub.subject_id
+                LEFT JOIN majors m ON m.major_id = sm.major_id
+                GROUP BY ts.teacher_id, ts.subject_id, t.full_name, sub.subject_name, sub.year, sub.semester
                 ORDER BY t.full_name, sub.year, sub.semester
                 """;
                 try (Connection conn = DatabaseConnection.getConnection();
@@ -376,10 +380,13 @@ public class AdminDAO {
                 ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
                 String sql = """
                 SELECT sub.subject_id, sub.subject_name, sub.credits, sub.year, sub.semester,
-                sub.major_id, m.major_name
+                STRING_AGG(DISTINCT sm.major_id::text, ',' ORDER BY sm.major_id::text) AS major_ids,
+                STRING_AGG(DISTINCT m.major_name, ', ' ORDER BY m.major_name) AS major_name
                 FROM subjects sub
-                LEFT JOIN majors m ON sub.major_id = m.major_id
-                ORDER BY m.major_name, sub.year, sub.semester, sub.subject_id
+                LEFT JOIN subject_majors sm ON sm.subject_id = sub.subject_id
+                LEFT JOIN majors m ON m.major_id = sm.major_id
+                GROUP BY sub.subject_id, sub.subject_name, sub.credits, sub.year, sub.semester
+                ORDER BY major_name, sub.year, sub.semester, sub.subject_id
                 """;
                 try (Connection conn = DatabaseConnection.getConnection();
                 Statement st = conn.createStatement();
@@ -391,7 +398,7 @@ public class AdminDAO {
                 row.put("credits", rs.getInt("credits"));
                 row.put("year", rs.getInt("year"));
                 row.put("semester", rs.getInt("semester"));
-                row.put("major_id", rs.getInt("major_id"));
+                row.put("major_ids", rs.getString("major_ids"));
                 row.put("major_name", rs.getString("major_name"));
                 list.add(row);
                 }
@@ -400,36 +407,75 @@ public class AdminDAO {
                 }
                 return list;
                 }
-                public boolean insertSubject(int majorId, String subjectName, int credits, int year, int semester) {
-                String sql = "INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES (?, ?, ?, ?, ?)";
-                try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setInt(1, majorId);
-                ps.setString(2, subjectName);
-                ps.setInt(3, credits);
-                ps.setInt(4, year);
-                ps.setInt(5, semester);
-                return ps.executeUpdate() > 0;
+                public boolean insertSubject(List<Integer> majorIds, String subjectName, int credits, int year, int semester) {
+                if (majorIds == null || majorIds.isEmpty()) return false;
+                String sql = "INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES (?, ?, ?, ?, ?) RETURNING subject_id";
+                try (Connection conn = DatabaseConnection.getConnection()) {
+                conn.setAutoCommit(false);
+                try {
+                    int subjectId;
+                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                        ps.setInt(1, majorIds.get(0));
+                        ps.setString(2, subjectName);
+                        ps.setInt(3, credits);
+                        ps.setInt(4, year);
+                        ps.setInt(5, semester);
+                        try (ResultSet rs = ps.executeQuery()) { rs.next(); subjectId = rs.getInt(1); }
+                    }
+                    replaceSubjectMajors(conn, subjectId, majorIds);
+                    conn.commit();
+                    return true;
                 } catch (Exception e) {
-                e.printStackTrace();
-                return false;
+                    conn.rollback();
+                    throw e;
+                }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    return false;
                 }
                 }
-                public boolean updateSubject(int subjectId, int majorId, String subjectName, int credits, int year, int semester) {
+                public boolean updateSubject(int subjectId, List<Integer> majorIds, String subjectName, int credits, int year, int semester) {
+                if (majorIds == null || majorIds.isEmpty()) return false;
                 String sql = "UPDATE subjects SET major_id = ?, subject_name = ?, credits = ?, year = ?, semester = ? WHERE subject_id = ?";
-                try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setInt(1, majorId);
-                ps.setString(2, subjectName);
-                ps.setInt(3, credits);
-                ps.setInt(4, year);
-                ps.setInt(5, semester);
-                ps.setInt(6, subjectId);
-                return ps.executeUpdate() > 0;
+                try (Connection conn = DatabaseConnection.getConnection()) {
+                conn.setAutoCommit(false);
+                try {
+                    int updated;
+                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                        ps.setInt(1, majorIds.get(0));
+                        ps.setString(2, subjectName);
+                        ps.setInt(3, credits);
+                        ps.setInt(4, year);
+                        ps.setInt(5, semester);
+                        ps.setInt(6, subjectId);
+                        updated = ps.executeUpdate();
+                    }
+                    if (updated > 0) replaceSubjectMajors(conn, subjectId, majorIds);
+                    conn.commit();
+                    return updated > 0;
                 } catch (Exception e) {
-                e.printStackTrace();
-                return false;
+                    conn.rollback();
+                    throw e;
                 }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    return false;
+                }
+                }
+
+                private void replaceSubjectMajors(Connection conn, int subjectId, List<Integer> majorIds) throws SQLException {
+                    try (PreparedStatement delete = conn.prepareStatement("DELETE FROM subject_majors WHERE subject_id = ?")) {
+                        delete.setInt(1, subjectId);
+                        delete.executeUpdate();
+                    }
+                    try (PreparedStatement insert = conn.prepareStatement("INSERT INTO subject_majors (subject_id, major_id) VALUES (?, ?)")) {
+                        for (Integer majorId : majorIds.stream().distinct().toList()) {
+                            insert.setInt(1, subjectId);
+                            insert.setInt(2, majorId);
+                            insert.addBatch();
+                        }
+                        insert.executeBatch();
+                    }
                 }
                 public ObservableList<Map<String, Object>> getSemesterResults(Integer yearFilter, Integer semFilter, String statusFilter) {
                 ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();

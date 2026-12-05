@@ -1,12 +1,16 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
+import com.sms.util.IdFormat;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+import java.util.List;
 import java.util.Map;
 
 public class AdminTeachersController {
@@ -30,7 +34,9 @@ public class AdminTeachersController {
     @FXML private TextField txtModalTchUser, txtModalTchName, txtModalTchPhone, txtModalTchEmail;
     @FXML private PasswordField txtModalTchPass, txtTchNewPass, txtTchConfirmPass;
     @FXML private ComboBox<String> cbModalAssignTeacher, cbModalAssignSubject;
+    @FXML private ComboBox<String> cbAssignFilterTch, cbAssignFilterMajor, cbAssignFilterYear;
 
+    private ObservableList<Map<String, Object>> allAssignments = FXCollections.observableArrayList();
     private Map<String, Object> selectedTeacher;
     private Map<String, Object> selectedAssignment;
     private boolean isEditMode = false;
@@ -41,10 +47,14 @@ public class AdminTeachersController {
         setupAssignmentsTable();
         loadTeachersData();
         loadAssignmentsData();
+
+        cbAssignFilterTch.setOnAction(e -> applyAssignmentFilters());
+        cbAssignFilterMajor.setOnAction(e -> applyAssignmentFilters());
+        cbAssignFilterYear.setOnAction(e -> applyAssignmentFilters());
     }
 
     private void setupTeachersTable() {
-        colTchId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("teacher_id"))));
+        colTchId.setCellValueFactory(d -> new SimpleStringProperty(IdFormat.teacher((int) d.getValue().get("teacher_id"))));
         colTchUser.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("username"))));
         colTchName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
         colTchPhone.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("phone"))));
@@ -54,7 +64,7 @@ public class AdminTeachersController {
         colTchAction.setPrefWidth(135);
         colTchAction.setCellFactory(col -> new TableCell<>() {
             private final Button btnEdit = new Button("Edit");
-            private final Button btnKey  = new Button("Pass");
+            private final Button btnKey  = new Button("Reset");
             private final HBox box = new HBox(6, btnEdit, btnKey);
 
             {
@@ -109,7 +119,54 @@ public class AdminTeachersController {
     }
 
     private void loadAssignmentsData() {
-        tblAssignments.setItems(adminDAO.getAllAssignments());
+        String previousTeacher = cbAssignFilterTch.getValue();
+        String previousMajor = cbAssignFilterMajor.getValue();
+        String previousYear = cbAssignFilterYear.getValue();
+
+        allAssignments = adminDAO.getAllAssignments();
+
+        List<String> teachers = allAssignments.stream()
+                .map(r -> String.valueOf(r.get("teacher_name")))
+                .filter(name -> !name.isBlank() && !"null".equalsIgnoreCase(name))
+                .distinct().sorted().toList();
+        List<String> majors = allAssignments.stream()
+                .map(r -> String.valueOf(r.get("major_name")))
+                .filter(name -> !name.isBlank() && !"null".equalsIgnoreCase(name))
+                .distinct().sorted().toList();
+        List<String> years = allAssignments.stream()
+                .map(r -> "Y" + r.get("year"))
+                .distinct().sorted().toList();
+
+        cbAssignFilterTch.setItems(FXCollections.observableArrayList(teachers));
+        cbAssignFilterMajor.setItems(FXCollections.observableArrayList(majors));
+        cbAssignFilterYear.setItems(FXCollections.observableArrayList(years));
+
+        cbAssignFilterTch.setValue(teachers.contains(previousTeacher) ? previousTeacher : null);
+        cbAssignFilterMajor.setValue(majors.contains(previousMajor) ? previousMajor : null);
+        cbAssignFilterYear.setValue(years.contains(previousYear) ? previousYear : null);
+
+        applyAssignmentFilters();
+    }
+
+    private void applyAssignmentFilters() {
+        String teacher = cbAssignFilterTch.getValue();
+        String major = cbAssignFilterMajor.getValue();
+        String year = cbAssignFilterYear.getValue();
+
+        tblAssignments.setItems(allAssignments.filtered(row -> {
+            boolean matchTeacher = teacher == null || teacher.equals(String.valueOf(row.get("teacher_name")));
+            boolean matchMajor = major == null || major.equals(String.valueOf(row.get("major_name")));
+            boolean matchYear = year == null || year.equals("Y" + row.get("year"));
+            return matchTeacher && matchMajor && matchYear;
+        }));
+    }
+
+    @FXML
+    private void clearAssignmentFilters() {
+        cbAssignFilterTch.setValue(null);
+        cbAssignFilterMajor.setValue(null);
+        cbAssignFilterYear.setValue(null);
+        applyAssignmentFilters();
     }
 
     private void showModal(VBox target) {
@@ -138,7 +195,9 @@ public class AdminTeachersController {
     @FXML
     private void switchTabTeachers() {
         tabTeachers.setVisible(true);
+        tabTeachers.setManaged(true);
         tabAssignments.setVisible(false);
+        tabAssignments.setManaged(false);
         btnTabTeachers.getStyleClass().add("tab-btn-active");
         btnTabAssignments.getStyleClass().remove("tab-btn-active");
     }
@@ -146,7 +205,9 @@ public class AdminTeachersController {
     @FXML
     private void switchTabAssignments() {
         tabTeachers.setVisible(false);
+        tabTeachers.setManaged(false);
         tabAssignments.setVisible(true);
+        tabAssignments.setManaged(true);
         btnTabAssignments.getStyleClass().add("tab-btn-active");
         btnTabTeachers.getStyleClass().remove("tab-btn-active");
     }
@@ -188,7 +249,7 @@ public class AdminTeachersController {
         if (cbModalAssignTeacher != null) {
             cbModalAssignTeacher.getItems().clear();
             for (Map<String, Object> t : adminDAO.getAllTeachers()) {
-                cbModalAssignTeacher.getItems().add(t.get("teacher_id") + " - " + t.get("full_name"));
+                cbModalAssignTeacher.getItems().add(IdFormat.teacher((int) t.get("teacher_id")) + " - " + t.get("full_name"));
             }
         }
         if (cbModalAssignSubject != null) {
@@ -229,28 +290,28 @@ public class AdminTeachersController {
     		closeModals();
     		}
     		}
-    		@FXML
-    		private void saveAssignSubject() {
-    		String tSel = cbModalAssignTeacher.getValue();
-    		String sSel = cbModalAssignSubject.getValue();
-    		if (tSel != null && sSel != null) {
-    		int teacherId = Integer.parseInt(tSel.split(" - ")[0]);
-    		int subjectId = Integer.parseInt(sSel.split(" - ")[0]);
-    		adminDAO.assignSubjectToTeacher(teacherId, subjectId);
-    		loadAssignmentsData();
-    		loadTeachersData();
-    		closeModals();
-    		}
-    		}
-    		@FXML
-    		private void confirmDeleteTeacherOrAssign() {
-    		if (selectedAssignment != null) {
-    		int teacherId = (int) selectedAssignment.get("teacher_id");
-    		int subjectId = (int) selectedAssignment.get("subject_id");
-    		adminDAO.removeTeacherAssignment(teacherId, subjectId);
-    		loadAssignmentsData();
-    		loadTeachersData();
-    		}
-    		closeModals();
-    		}
-    		}
+			@FXML
+			private void saveAssignSubject() {
+			    String tSel = cbModalAssignTeacher.getValue();
+			    String sSel = cbModalAssignSubject.getValue();
+			    if (tSel != null && sSel != null) {
+			        int teacherId = IdFormat.parseTeacher(tSel.split(" - ")[0]);
+			        int subjectId = Integer.parseInt(sSel.split(" - ")[0]);
+			        adminDAO.assignSubjectToTeacher(teacherId, subjectId);
+			        loadAssignmentsData();
+			        loadTeachersData();
+			        closeModals();
+			    }
+			}
+    @FXML
+    private void confirmDeleteTeacherOrAssign() {
+        if (selectedAssignment != null) {
+            int teacherId = (int) selectedAssignment.get("teacher_id");
+            int subjectId = (int) selectedAssignment.get("subject_id");
+            adminDAO.removeTeacherAssignment(teacherId, subjectId);
+            loadAssignmentsData();
+            loadTeachersData();
+        }
+        closeModals();
+    }
+}

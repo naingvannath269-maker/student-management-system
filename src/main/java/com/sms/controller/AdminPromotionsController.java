@@ -1,6 +1,7 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
+import com.sms.util.IdFormat;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -9,8 +10,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 
 import java.util.Map;
 
@@ -21,7 +20,7 @@ public class AdminPromotionsController {
     @FXML private StackPane modalOverlay;
     @FXML private VBox modalBatchPromote;
     @FXML private ComboBox<String> cbPromYear, cbPromSem, cbPromStatus, cbPromMajor;
-    @FXML private Label lblPromSummary, lblEligibleCount, lblBatchTitle;
+    @FXML private Label lblPromPassed, lblPromFailed, lblPromProgress, lblEligibleCount, lblBatchTitle;
 
     @FXML private TableView<Map<String, Object>> tblPromotion;
     @FXML private TableColumn<Map<String, Object>, String> colPromId, colPromName, colPromMajor, colPromTerm, colPromAvg, colPromGpa, colPromStatus;
@@ -37,7 +36,7 @@ public class AdminPromotionsController {
         cbPromStatus.setValue("All");
         cbPromMajor.setItems(FXCollections.observableArrayList(adminDAO.getMajorMap().keySet()));
 
-        colPromId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("student_id"))));
+        colPromId.setCellValueFactory(d -> new SimpleStringProperty(IdFormat.student(String.valueOf(d.getValue().get("student_id")))));
         colPromName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
         colPromMajor.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
         colPromTerm.setCellValueFactory(d -> new SimpleStringProperty("Y" + d.getValue().get("year") + "S" + d.getValue().get("semester")));
@@ -45,7 +44,7 @@ public class AdminPromotionsController {
         colPromGpa.setCellValueFactory(d -> new SimpleStringProperty(String.format("%.2f", d.getValue().get("gpa"))));
         colPromStatus.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("promotion_status")).toUpperCase()));
 
-        // Colored Dot + Uppercase Status Badge
+        // Colored, readable status badge
         colPromStatus.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String status, boolean empty) {
@@ -55,20 +54,19 @@ public class AdminPromotionsController {
                     setText(null);
                     return;
                 }
-                Circle dot = new Circle(4.5);
-                switch (status.toUpperCase()) {
-                    case "PASSED"    -> dot.setFill(Color.web("#10b981")); // Green
-                    case "FAILED"    -> dot.setFill(Color.web("#ef4444")); // Red
-                    case "PROMOTED"  -> dot.setFill(Color.web("#3b82f6")); // Blue
-                    case "GRADUATED" -> dot.setFill(Color.web("#8b5cf6")); // Purple
-                    default          -> dot.setFill(Color.web("#f59e0b")); // Amber (In Progress)
-                }
-                Label lbl = new Label(status.toUpperCase());
-                lbl.setStyle("-fx-font-weight: 700; -fx-font-size: 12px; -fx-text-fill: #1e293b;");
-                HBox box = new HBox(7, dot, lbl);
-                box.setAlignment(Pos.CENTER);
-                setGraphic(box);
+                String normalized = status.trim().toUpperCase();
+                String badgeStyle = switch (normalized) {
+                    case "PASSED" -> "status-passed";
+                    case "FAILED" -> "status-failed";
+                    case "PROMOTED" -> "status-promoted";
+                    case "GRADUATED" -> "status-graduated";
+                    default -> "status-in-progress";
+                };
+                Label badge = new Label(normalized);
+                badge.getStyleClass().addAll("status-badge", badgeStyle);
+                setGraphic(badge);
                 setText(null);
+                setAlignment(Pos.CENTER);
             }
         });
 
@@ -148,8 +146,14 @@ public class AdminPromotionsController {
         long failed = rows.stream().filter(r -> "FAILED".equalsIgnoreCase(String.valueOf(r.get("promotion_status")))).count();
         long prog   = rows.stream().filter(r -> "IN PROGRESS".equalsIgnoreCase(String.valueOf(r.get("promotion_status")))).count();
 
-        if (lblPromSummary != null) {
-            lblPromSummary.setText("Summary:   Passed " + passed + "   |   Failed " + failed + "   |   In Progress " + prog);
+        if (lblPromPassed != null) {
+            lblPromPassed.setText(String.valueOf(passed));
+        }
+        if (lblPromFailed != null) {
+            lblPromFailed.setText(String.valueOf(failed));
+        }
+        if (lblPromProgress != null) {
+            lblPromProgress.setText(String.valueOf(prog));
         }
         if (lblEligibleCount != null) {
             lblEligibleCount.setText(passed + " students eligible for promotion");

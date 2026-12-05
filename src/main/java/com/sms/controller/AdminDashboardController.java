@@ -1,6 +1,7 @@
 package com.sms.controller;
 
 import com.sms.dao.AdminDAO;
+import com.sms.util.IdFormat;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -11,9 +12,14 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 public class AdminDashboardController {
+
+    private static final String[] PROGRESS_ACCENTS = {
+            "major-progress-blue", "major-progress-purple", "major-progress-amber", "major-progress-green"
+    };
 
     private final AdminDAO adminDAO = new AdminDAO();
 
@@ -24,7 +30,7 @@ public class AdminDashboardController {
 
     @FXML
     public void initialize() {
-        colRecId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("student_id"))));
+        colRecId.setCellValueFactory(d -> new SimpleStringProperty(IdFormat.student(String.valueOf(d.getValue().get("student_id")))));
         colRecName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("full_name"))));
         colRecMajor.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
         colRecYS.setCellValueFactory(d -> new SimpleStringProperty("Y" + d.getValue().get("current_year") + " S" + d.getValue().get("current_semester")));
@@ -42,17 +48,34 @@ public class AdminDashboardController {
 
         // Populate Students per Major progress bars
         boxMajorStats.getChildren().clear();
-        for (Map<String, Object> m : adminDAO.getStudentsPerMajor()) {
+        List<Map<String, Object>> majors = adminDAO.getStudentsPerMajor();
+        int index = 0;
+        for (Map<String, Object> m : majors) {
             String name = String.valueOf(m.get("major_name"));
             int count = (int) m.get("total");
             double ratio = totalStudents > 0 ? (double) count / totalStudents : 0;
 
-            HBox header = new HBox(new Label(name), new Region(), new Label(count + " students"));
+            Label nameLabel = new Label(name);
+            nameLabel.getStyleClass().add("major-name");
+
+            String studentWord = count == 1 ? "student" : "students";
+            Label countLabel = new Label(count + " " + studentWord + " · " + Math.round(ratio * 100) + "%");
+            countLabel.getStyleClass().add("major-count");
+
+            HBox header = new HBox(nameLabel, new Region(), countLabel);
             HBox.setHgrow(header.getChildren().get(1), Priority.ALWAYS);
+
             ProgressBar bar = new ProgressBar(ratio);
             bar.setMaxWidth(Double.MAX_VALUE);
+            bar.getStyleClass().add(PROGRESS_ACCENTS[index % PROGRESS_ACCENTS.length]);
 
-            boxMajorStats.getChildren().add(new VBox(4, header, bar));
+            boxMajorStats.getChildren().add(new VBox(5, header, bar));
+            index++;
+        }
+        if (majors.isEmpty()) {
+            Label empty = new Label("No majors have been added yet.");
+            empty.getStyleClass().add("muted-small");
+            boxMajorStats.getChildren().add(empty);
         }
 
         // Load latest 8 students into Recent Enrollments

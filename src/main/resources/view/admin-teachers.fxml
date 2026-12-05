@@ -10,53 +10,86 @@
 
     <!-- MAIN PAGE -->
     <VBox spacing="14.0">
-        <HBox alignment="CENTER_LEFT" spacing="10.0">
-            <Label text="Teachers &amp; Assignments" styleClass="page-title"/>
+
+        <!-- Page header -->
+        <HBox alignment="CENTER_LEFT" spacing="14.0">
+            <VBox spacing="3.0">
+                <Label text="Teachers &amp; Assignments" styleClass="page-title"/>
+                <Label text="Manage teacher accounts and the subjects they teach." styleClass="page-subtitle"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="btnTabTeachers" text="Teachers" onAction="#switchTabTeachers" styleClass="tab-btn, tab-btn-active"/>
-            <Button fx:id="btnTabAssignments" text="Assignments" onAction="#switchTabAssignments" styleClass="tab-btn"/>
+            <HBox spacing="2.0" styleClass="tab-switch">
+                <Button fx:id="btnTabTeachers" text="Teachers" onAction="#switchTabTeachers" styleClass="tab-btn, tab-btn-active"/>
+                <Button fx:id="btnTabAssignments" text="Assignments" onAction="#switchTabAssignments" styleClass="tab-btn"/>
+            </HBox>
         </HBox>
 
         <!-- TAB A: Teachers -->
         <VBox fx:id="tabTeachers" spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card-panel">
             <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
-            <HBox alignment="CENTER_LEFT">
-                <Label text="Registered Teachers" styleClass="section-title"/>
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <VBox spacing="2.0">
+                    <Label text="Registered Teachers" styleClass="section-title"/>
+                    <Label text="Every teacher account and their current class load." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="+ Add Teacher" onAction="#openAddTeacherModal" styleClass="primary-btn"/>
+                <Button text="+  Add Teacher" onAction="#openAddTeacherModal" styleClass="primary-btn"/>
             </HBox>
             <TableView fx:id="tblTeachers" VBox.vgrow="ALWAYS" styleClass="light-table">
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                </columnResizePolicy>
                 <columns>
-                    <TableColumn fx:id="colTchId" prefWidth="80" minWidth="75" text="ID"/>
-                    <TableColumn fx:id="colTchUser" prefWidth="135" minWidth="120" text="USERNAME"/>
-                    <TableColumn fx:id="colTchName" prefWidth="185" minWidth="160" text="FULL NAME"/>
-                    <TableColumn fx:id="colTchPhone" prefWidth="135" minWidth="125" text="PHONE"/>
-                    <TableColumn fx:id="colTchEmail" prefWidth="210" minWidth="180" text="EMAIL"/>
-                    <TableColumn fx:id="colTchClass" prefWidth="85" minWidth="80" text="CLASS"/>
-                    <TableColumn fx:id="colTchAction" prefWidth="155" minWidth="150" text="ACTIONS"/>
+                    <TableColumn fx:id="colTchId" prefWidth="100" minWidth="90" text="TEACHER ID"/>
+                    <TableColumn fx:id="colTchUser" prefWidth="120" minWidth="100" text="USERNAME"/>
+                    <TableColumn fx:id="colTchName" prefWidth="160" minWidth="140" text="FULL NAME"/>
+                    <TableColumn fx:id="colTchPhone" prefWidth="120" minWidth="110" text="PHONE"/>
+                    <TableColumn fx:id="colTchEmail" prefWidth="170" minWidth="150" text="EMAIL"/>
+                    <TableColumn fx:id="colTchClass" prefWidth="80" minWidth="75" text="CLASSES"/>
+                    <TableColumn fx:id="colTchAction" prefWidth="145" minWidth="135" text="ACTIONS"/>
                 </columns>
+                <placeholder>
+                    <Label text="No teachers registered yet" styleClass="table-empty-text"/>
+                </placeholder>
             </TableView>
         </VBox>
 
         <!-- TAB B: Assignments -->
-        <VBox fx:id="tabAssignments" visible="false" spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card-panel">
+        <VBox fx:id="tabAssignments" visible="false" managed="false" spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card-panel">
             <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <ComboBox fx:id="cbAssignFilterTch" promptText="Teacher" styleClass="light-input"/>
-                <ComboBox fx:id="cbAssignFilterMajor" promptText="Major" styleClass="light-input"/>
-                <ComboBox fx:id="cbAssignFilterYear" promptText="Year" styleClass="light-input"/>
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <VBox spacing="2.0">
+                    <Label text="Subject Assignments" styleClass="section-title"/>
+                    <Label text="Connect a teacher to a subject, major, year, and semester." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="+ Assign Subject" onAction="#openAssignSubjectModal" styleClass="primary-btn"/>
+                <Button text="+  Assign Subject" onAction="#openAssignSubjectModal" styleClass="primary-btn"/>
             </HBox>
+
+            <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="filter-row">
+                <Label text="Filters" styleClass="field-caption"/>
+                <ComboBox fx:id="cbAssignFilterTch" promptText="All teachers" prefWidth="170.0" styleClass="light-input"/>
+                <ComboBox fx:id="cbAssignFilterMajor" promptText="All majors" prefWidth="160.0" styleClass="light-input"/>
+                <ComboBox fx:id="cbAssignFilterYear" promptText="All years" prefWidth="115.0" styleClass="light-input"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Clear" onAction="#clearAssignmentFilters" styleClass="secondary-btn"/>
+            </HBox>
+
             <TableView fx:id="tblAssignments" VBox.vgrow="ALWAYS" styleClass="light-table">
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                </columnResizePolicy>
                 <columns>
-                    <TableColumn fx:id="colAsgTeacher" prefWidth="185" minWidth="160" text="TEACHER"/>
-                    <TableColumn fx:id="colAsgSubject" prefWidth="220" minWidth="190" text="SUBJECT"/>
-                    <TableColumn fx:id="colAsgMajor" prefWidth="185" minWidth="160" text="MAJOR"/>
-                    <TableColumn fx:id="colAsgYear" prefWidth="80" minWidth="75" text="YEAR"/>
-                    <TableColumn fx:id="colAsgSem" prefWidth="80" minWidth="75" text="SEM"/>
-                    <TableColumn fx:id="colAsgAction" prefWidth="120" minWidth="115" text="ACTION"/>
+                    <TableColumn fx:id="colAsgTeacher" prefWidth="170" minWidth="140" text="TEACHER"/>
+                    <TableColumn fx:id="colAsgSubject" prefWidth="200" minWidth="160" text="SUBJECT"/>
+                    <TableColumn fx:id="colAsgMajor" prefWidth="170" minWidth="140" text="MAJOR"/>
+                    <TableColumn fx:id="colAsgYear" prefWidth="75" minWidth="70" text="YEAR"/>
+                    <TableColumn fx:id="colAsgSem" prefWidth="75" minWidth="70" text="SEM"/>
+                    <TableColumn fx:id="colAsgAction" prefWidth="120" minWidth="110" text="ACTION"/>
                 </columns>
+                <placeholder>
+                    <Label text="No subject assignments yet" styleClass="table-empty-text"/>
+                </placeholder>
             </TableView>
         </VBox>
     </VBox>
@@ -65,33 +98,39 @@
     <StackPane fx:id="modalOverlay" visible="false" managed="false" styleClass="modal-backdrop">
 
         <!-- Modal 1: Add / Edit Teacher -->
-        <VBox fx:id="modalTeacherForm" visible="false" managed="false" maxWidth="400.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalTeacherForm" visible="false" managed="false" maxWidth="410.0" maxHeight="-Infinity" spacing="11.0" styleClass="modal-card">
             <HBox alignment="CENTER_LEFT">
-                <Label fx:id="lblTeacherModalTitle" text="Add Teacher" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label fx:id="lblTeacherModalTitle" text="Add Teacher" styleClass="section-title"/>
+                    <Label text="Set up the account and contact details." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
             <TextField fx:id="txtModalTchUser" promptText="Username (e.g. mr.sok)" styleClass="light-input"/>
-            <TextField fx:id="txtModalTchName" promptText="Full Name" styleClass="light-input"/>
+            <TextField fx:id="txtModalTchName" promptText="Full name" styleClass="light-input"/>
             <TextField fx:id="txtModalTchPhone" promptText="Phone" styleClass="light-input"/>
             <TextField fx:id="txtModalTchEmail" promptText="Email" styleClass="light-input"/>
-            <PasswordField fx:id="txtModalTchPass" promptText="Initial Password" styleClass="light-input"/>
+            <PasswordField fx:id="txtModalTchPass" promptText="Initial password" styleClass="light-input"/>
             <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Save" onAction="#saveTeacher" styleClass="primary-btn"/>
+                <Button text="Save Teacher" onAction="#saveTeacher" styleClass="primary-btn"/>
             </HBox>
         </VBox>
 
         <!-- Modal 2: Reset Teacher Password -->
-        <VBox fx:id="modalTeacherResetPass" visible="false" managed="false" maxWidth="380.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalTeacherResetPass" visible="false" managed="false" maxWidth="390.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
             <HBox alignment="CENTER_LEFT">
-                <Label text="Reset Teacher Password" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label text="Reset Teacher Password" styleClass="section-title"/>
+                    <Label text="Choose a new password for this teacher." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
             <Label fx:id="lblTchResetTarget" text="Teacher: ..." styleClass="muted-small"/>
-            <PasswordField fx:id="txtTchNewPass" promptText="New Password" styleClass="light-input"/>
-            <PasswordField fx:id="txtTchConfirmPass" promptText="Confirm New Password" styleClass="light-input"/>
+            <PasswordField fx:id="txtTchNewPass" promptText="New password" styleClass="light-input"/>
+            <PasswordField fx:id="txtTchConfirmPass" promptText="Confirm new password" styleClass="light-input"/>
             <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
                 <Button text="Save Password" onAction="#saveTeacherPassword" styleClass="primary-btn"/>
@@ -99,25 +138,31 @@
         </VBox>
 
         <!-- Modal 3: Assign Subject -->
-        <VBox fx:id="modalAssignSubject" visible="false" managed="false" maxWidth="400.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalAssignSubject" visible="false" managed="false" maxWidth="410.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
             <HBox alignment="CENTER_LEFT">
-                <Label text="Assign Subject" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label text="Assign Subject" styleClass="section-title"/>
+                    <Label text="Choose a teacher and one of their subjects." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
-            <ComboBox fx:id="cbModalAssignTeacher" promptText="Select Teacher" maxWidth="Infinity" styleClass="light-input"/>
-            <ComboBox fx:id="cbModalAssignSubject" promptText="Select Subject" maxWidth="Infinity" styleClass="light-input"/>
-            <Label fx:id="lblAssignAutoInfo" text="(Major / Year / Semester auto-fill)" styleClass="muted-small"/>
+            <ComboBox fx:id="cbModalAssignTeacher" promptText="Select teacher" maxWidth="Infinity" styleClass="light-input"/>
+            <ComboBox fx:id="cbModalAssignSubject" promptText="Select subject" maxWidth="Infinity" styleClass="light-input"/>
+            <Label fx:id="lblAssignAutoInfo" text="Major, year, and semester fill in automatically." styleClass="muted-small"/>
             <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Assign" onAction="#saveAssignSubject" styleClass="primary-btn"/>
+                <Button text="Assign Subject" onAction="#saveAssignSubject" styleClass="primary-btn"/>
             </HBox>
         </VBox>
 
         <!-- Modal 4: Confirm Remove Assignment -->
-        <VBox fx:id="modalTeacherDeleteConfirm" visible="false" managed="false" maxWidth="380.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalTeacherDeleteConfirm" visible="false" managed="false" maxWidth="390.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
             <HBox alignment="CENTER_LEFT">
-                <Label fx:id="lblTchDeleteTitle" text="Remove Assignment?" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label fx:id="lblTchDeleteTitle" text="Remove Assignment?" styleClass="section-title"/>
+                    <Label text="The teacher will no longer be linked to this subject." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>

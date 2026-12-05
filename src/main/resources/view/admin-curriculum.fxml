@@ -10,41 +10,65 @@
 
     <!-- MAIN PAGE -->
     <VBox spacing="14.0">
-        <Label text="Subjects &amp; Majors" styleClass="page-title"/>
+
+        <!-- Page header -->
+        <VBox spacing="3.0">
+            <Label text="Subjects &amp; Majors" styleClass="page-title"/>
+            <Label text="Organize majors and the subjects offered each semester." styleClass="page-subtitle"/>
+        </VBox>
 
         <HBox spacing="16.0" VBox.vgrow="ALWAYS">
             <!-- Left Majors Card -->
-            <VBox prefWidth="290.0" spacing="12.0" styleClass="card-panel">
+            <VBox prefWidth="290.0" spacing="10.0" styleClass="card-panel">
                 <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
-                <HBox alignment="CENTER_LEFT">
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
                     <Label text="Majors" styleClass="section-title"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button text="+ Add Major" onAction="#openAddMajorModal" styleClass="primary-btn"/>
+                    <Button text="+  Add" onAction="#openAddMajorModal" minWidth="-Infinity" styleClass="primary-btn"/>
                 </HBox>
-                <ListView fx:id="listMajors" VBox.vgrow="ALWAYS"/>
-                <Label text="(Click a major to filter the curriculum)" styleClass="muted-small"/>
+                <Label text="Choose a major to filter the curriculum." styleClass="page-subtitle" wrapText="true"/>
+                <ListView fx:id="listMajors" VBox.vgrow="ALWAYS">
+                    <placeholder>
+                        <Label text="No majors yet" styleClass="table-empty-text"/>
+                    </placeholder>
+                </ListView>
             </VBox>
 
             <!-- Right Curriculum Card -->
             <VBox spacing="12.0" HBox.hgrow="ALWAYS" styleClass="card-panel">
                 <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
-                <HBox alignment="CENTER_LEFT" spacing="10.0">
-    <Label text="Curriculum" styleClass="section-title" minWidth="-Infinity"/>
-    <ComboBox fx:id="cbSubFilterMajor" promptText="Major" prefWidth="155.0" styleClass="light-input"/>
-    <ComboBox fx:id="cbSubFilterYear" promptText="Year" prefWidth="90.0" minWidth="85.0" styleClass="light-input"/>
-    <TextField fx:id="txtSearchSubject" promptText="Search subject..." HBox.hgrow="ALWAYS" prefWidth="140.0" styleClass="light-input"/>
-    <Button text="+ Add Subject" onAction="#openAddSubjectModal" minWidth="-Infinity" styleClass="primary-btn"/>
-</HBox>
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <VBox spacing="2.0">
+                        <Label text="Curriculum" styleClass="section-title"/>
+                        <Label text="Subjects for the selected major, year, and semester." styleClass="page-subtitle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="+  Add Subject" onAction="#openAddSubjectModal" styleClass="primary-btn"/>
+                </HBox>
+
+                <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="filter-row">
+                    <Label text="Filters" styleClass="field-caption"/>
+                    <ComboBox fx:id="cbSubFilterMajor" promptText="All majors" prefWidth="155.0" styleClass="light-input"/>
+                    <ComboBox fx:id="cbSubFilterYear" promptText="All years" prefWidth="110.0" minWidth="95.0" styleClass="light-input"/>
+                    <TextField fx:id="txtSearchSubject" promptText="Search subject..." HBox.hgrow="ALWAYS" styleClass="light-input"/>
+                </HBox>
 
                 <TableView fx:id="tblCurriculum" VBox.vgrow="ALWAYS" styleClass="light-table">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                    </columnResizePolicy>
                     <columns>
-                        <TableColumn fx:id="colCurId" prefWidth="85" text="ID"/>
-                        <TableColumn fx:id="colCurName" prefWidth="250" text="SUBJECT"/>
-                        <TableColumn fx:id="colCurCred" prefWidth="75" text="CRED"/>
-                        <TableColumn fx:id="colCurYear" prefWidth="75" text="YEAR"/>
-                        <TableColumn fx:id="colCurSem" prefWidth="75" text="SEM"/>
-                        <TableColumn fx:id="colCurAction" prefWidth="110" text="ACTIONS"/>
+                        <TableColumn fx:id="colCurId" prefWidth="60" minWidth="55" text="ID"/>
+                        <TableColumn fx:id="colCurName" prefWidth="190" minWidth="130" text="SUBJECT"/>
+                        <TableColumn fx:id="colCurMajors" prefWidth="170" minWidth="120" text="MAJORS"/>
+                        <TableColumn fx:id="colCurCred" prefWidth="80" minWidth="75" text="CREDITS"/>
+                        <TableColumn fx:id="colCurYear" prefWidth="75" minWidth="65" text="YEAR"/>
+                        <TableColumn fx:id="colCurSem" prefWidth="75" minWidth="65" text="SEM"/>
+                        <TableColumn fx:id="colCurAction" prefWidth="110" minWidth="100" text="ACTIONS"/>
                     </columns>
+                    <placeholder>
+                        <Label text="No subjects match your filters" styleClass="table-empty-text"/>
+                    </placeholder>
                 </TableView>
             </VBox>
         </HBox>
@@ -54,38 +78,49 @@
     <StackPane fx:id="modalOverlay" visible="false" styleClass="modal-backdrop">
 
         <!-- Modal 1: Add Subject -->
-        <VBox fx:id="modalAddSubject" visible="false" maxWidth="390.0" maxHeight="300.0" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalAddSubject" visible="false" maxWidth="410.0" spacing="12.0" styleClass="modal-card">
             <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
             <HBox alignment="CENTER_LEFT">
-                <Label text="Add Subject" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label text="Add Subject" styleClass="section-title"/>
+                    <Label text="Choose one or more majors and the subject term." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="✕" onAction="#closeModals" styleClass="secondary-btn"/>
+                <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
-            <TextField fx:id="txtModalSubName" promptText="Subject Name" styleClass="light-input"/>
-            <ComboBox fx:id="cbModalSubMajor" promptText="Select Major" maxWidth="Infinity" styleClass="light-input"/>
+            <TextField fx:id="txtModalSubName" promptText="Subject name" styleClass="light-input"/>
+            <Label text="Majors (select all that apply)" styleClass="field-caption"/>
+            <ScrollPane fitToWidth="true" prefHeight="115.0" maxHeight="115.0" styleClass="light-scroll-pane">
+                <content>
+                    <VBox fx:id="majorCheckboxes" spacing="7.0"/>
+                </content>
+            </ScrollPane>
             <HBox spacing="8.0">
-                <ComboBox fx:id="cbModalSubCredits" promptText="Credits (1-6)" HBox.hgrow="ALWAYS" styleClass="light-input"/>
+                <ComboBox fx:id="cbModalSubCredits" promptText="Credits" HBox.hgrow="ALWAYS" styleClass="light-input"/>
                 <ComboBox fx:id="cbModalSubYear" promptText="Year" HBox.hgrow="ALWAYS" styleClass="light-input"/>
-                <ComboBox fx:id="cbModalSubSem" promptText="Sem (1-2)" HBox.hgrow="ALWAYS" styleClass="light-input"/>
+                <ComboBox fx:id="cbModalSubSem" promptText="Semester" HBox.hgrow="ALWAYS" styleClass="light-input"/>
             </HBox>
-            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Save" onAction="#saveSubject" styleClass="primary-btn"/>
+                <Button text="Save Subject" onAction="#saveSubject" styleClass="primary-btn"/>
             </HBox>
         </VBox>
 
         <!-- Modal 2: Add / Rename Major -->
-        <VBox fx:id="modalMajorForm" visible="false" maxWidth="350.0" maxHeight="200.0" spacing="12.0" styleClass="modal-card">
+        <VBox fx:id="modalMajorForm" visible="false" maxWidth="370.0" spacing="12.0" styleClass="modal-card">
             <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
             <HBox alignment="CENTER_LEFT">
-                <Label text="Add / Rename Major" styleClass="section-title"/>
+                <VBox spacing="2.0">
+                    <Label text="Add / Rename Major" styleClass="section-title"/>
+                    <Label text="Use a clear name, for example Computer Science." styleClass="page-subtitle"/>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="✕" onAction="#closeModals" styleClass="secondary-btn"/>
+                <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
             </HBox>
-            <TextField fx:id="txtModalMajorName" promptText="Major Name" styleClass="light-input"/>
-            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+            <TextField fx:id="txtModalMajorName" promptText="Major name" styleClass="light-input"/>
+            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Save" onAction="#saveMajor" styleClass="primary-btn"/>
+                <Button text="Save Major" onAction="#saveMajor" styleClass="primary-btn"/>
             </HBox>
         </VBox>
     </StackPane>

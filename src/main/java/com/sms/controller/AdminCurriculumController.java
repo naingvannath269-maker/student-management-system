@@ -9,6 +9,8 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class AdminCurriculumController {
@@ -26,11 +28,13 @@ public class AdminCurriculumController {
     @FXML private ListView<String> listMajors;
 
     @FXML private TableView<Map<String, Object>> tblCurriculum;
-    @FXML private TableColumn<Map<String, Object>, String> colCurId, colCurName, colCurCred, colCurYear, colCurSem;
+    @FXML private TableColumn<Map<String, Object>, String> colCurId, colCurName, colCurMajors, colCurCred, colCurYear, colCurSem;
     @FXML private TableColumn<Map<String, Object>, Void> colCurAction;
 
-    @FXML private ComboBox<String> cbSubFilterMajor, cbSubFilterYear, cbModalSubMajor, cbModalSubCredits, cbModalSubYear, cbModalSubSem;
+    @FXML private ComboBox<String> cbSubFilterMajor, cbSubFilterYear, cbModalSubCredits, cbModalSubYear, cbModalSubSem;
+    @FXML private VBox majorCheckboxes;
     @FXML private TextField txtSearchSubject, txtModalSubName, txtModalMajorName;
+    private final List<CheckBox> subjectMajorChecks = new ArrayList<>();
 
     @FXML
     public void initialize() {
@@ -41,6 +45,7 @@ public class AdminCurriculumController {
 
         colCurId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_id"))));
         colCurName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_name"))));
+        colCurMajors.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
         colCurCred.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("credits"))));
         colCurYear.setCellValueFactory(d -> new SimpleStringProperty("Y" + d.getValue().get("year")));
         colCurSem.setCellValueFactory(d -> new SimpleStringProperty("S" + d.getValue().get("semester")));
@@ -80,7 +85,7 @@ public class AdminCurriculumController {
         ObservableList<String> majors = FXCollections.observableArrayList(majorMap.keySet());
         listMajors.setItems(majors);
         cbSubFilterMajor.setItems(majors);
-        if (cbModalSubMajor != null) cbModalSubMajor.setItems(majors);
+        populateMajorCheckboxes(List.of());
 
         allSubjects = adminDAO.getAllSubjects();
         filterCurriculum();
@@ -92,7 +97,9 @@ public class AdminCurriculumController {
         String q = txtSearchSubject.getText() == null ? "" : txtSearchSubject.getText().toLowerCase().trim();
 
         tblCurriculum.setItems(allSubjects.filtered(s -> {
-            boolean matchM = maj == null || maj.equals(String.valueOf(s.get("major_name")));
+            String majorId = maj == null ? null : String.valueOf(majorMap.get(maj));
+            String subjectMajorIds = String.valueOf(s.get("major_ids"));
+            boolean matchM = majorId == null || List.of(subjectMajorIds.split(",")).contains(majorId);
             boolean matchY = yr == null || yr.equals("All") || yr.equals(String.valueOf(s.get("year")));
             boolean matchQ = q.isEmpty() || String.valueOf(s.get("subject_name")).toLowerCase().contains(q);
             return matchM && matchY && matchQ;
@@ -131,7 +138,9 @@ public class AdminCurriculumController {
         isEditSubject = false;
         if (lblSubjectModalTitle != null) lblSubjectModalTitle.setText("Add Subject");
         if (txtModalSubName != null) txtModalSubName.clear();
-        if (cbModalSubMajor != null) cbModalSubMajor.setValue(listMajors.getSelectionModel().getSelectedItem());
+        String selectedMajor = listMajors.getSelectionModel().getSelectedItem();
+        Integer selectedMajorId = selectedMajor == null ? null : majorMap.get(selectedMajor);
+        populateMajorCheckboxes(selectedMajorId == null ? List.of() : List.of(selectedMajorId));
         if (cbModalSubCredits != null) cbModalSubCredits.setValue("3");
         if (cbModalSubYear != null) cbModalSubYear.setValue("1");
         if (cbModalSubSem != null) cbModalSubSem.setValue("1");
@@ -142,7 +151,13 @@ public class AdminCurriculumController {
         isEditSubject = true;
         if (lblSubjectModalTitle != null) lblSubjectModalTitle.setText("Edit Subject");
         if (txtModalSubName != null) txtModalSubName.setText(String.valueOf(selectedSubject.get("subject_name")));
-        if (cbModalSubMajor != null) cbModalSubMajor.setValue(String.valueOf(selectedSubject.get("major_name")));
+        List<Integer> selectedMajorIds = new ArrayList<>();
+        String storedMajorIds = String.valueOf(selectedSubject.get("major_ids"));
+        for (String id : storedMajorIds.split(",")) {
+            try { selectedMajorIds.add(Integer.parseInt(id)); }
+            catch (NumberFormatException ignored) { }
+        }
+        populateMajorCheckboxes(selectedMajorIds);
         if (cbModalSubCredits != null) cbModalSubCredits.setValue(String.valueOf(selectedSubject.get("credits")));
         if (cbModalSubYear != null) cbModalSubYear.setValue(String.valueOf(selectedSubject.get("year")));
         if (cbModalSubSem != null) cbModalSubSem.setValue(String.valueOf(selectedSubject.get("semester")));
@@ -174,19 +189,47 @@ public class AdminCurriculumController {
 
     @FXML
     private void saveSubject() {
-        Integer majorId = majorMap.get(cbModalSubMajor.getValue());
-        if (majorId == null || txtModalSubName.getText().isBlank()) return;
+        List<Integer> majorIds = getSelectedSubjectMajorIds();
+        if (majorIds.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "Select at least one major for this subject.");
+            alert.setHeaderText("Choose a major");
+            alert.showAndWait();
+            return;
+        }
+        if (txtModalSubName.getText().isBlank()) return;
         int credits = Integer.parseInt(cbModalSubCredits.getValue());
         int year = Integer.parseInt(cbModalSubYear.getValue());
         int sem = Integer.parseInt(cbModalSubSem.getValue());
 
         if (isEditSubject && selectedSubject != null) {
-            adminDAO.updateSubject((int) selectedSubject.get("subject_id"), majorId, txtModalSubName.getText().trim(), credits, year, sem);
+            adminDAO.updateSubject((int) selectedSubject.get("subject_id"), majorIds, txtModalSubName.getText().trim(), credits, year, sem);
         } else {
-            adminDAO.insertSubject(majorId, txtModalSubName.getText().trim(), credits, year, sem);
+            adminDAO.insertSubject(majorIds, txtModalSubName.getText().trim(), credits, year, sem);
         }
         loadMajorsAndSubjects();
         closeModals();
+    }
+
+    private void populateMajorCheckboxes(List<Integer> selectedIds) {
+        if (majorCheckboxes == null) return;
+        majorCheckboxes.getChildren().clear();
+        subjectMajorChecks.clear();
+        majorMap.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> {
+                    CheckBox checkBox = new CheckBox(entry.getKey());
+                    checkBox.setUserData(entry.getValue());
+                    checkBox.setSelected(selectedIds.contains(entry.getValue()));
+                    subjectMajorChecks.add(checkBox);
+                    majorCheckboxes.getChildren().add(checkBox);
+                });
+    }
+
+    private List<Integer> getSelectedSubjectMajorIds() {
+        return subjectMajorChecks.stream()
+                .filter(CheckBox::isSelected)
+                .map(checkBox -> (Integer) checkBox.getUserData())
+                .toList();
     }
 
     @FXML
