@@ -66,6 +66,7 @@ CREATE TABLE scores (
     attendance FLOAT DEFAULT 0,
     quiz FLOAT DEFAULT 0,
     assignment FLOAT DEFAULT 0,
+    semester_score FLOAT DEFAULT 0,
     final_exam FLOAT DEFAULT 0,
     total_score FLOAT DEFAULT 0,
     letter_grade VARCHAR(5),
@@ -126,10 +127,10 @@ INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES
 (2, 3);
 
 -- 7. SCORES (Sample 4-part weighted grades for S001)
-INSERT INTO scores (student_id, subject_id, teacher_id, year, semester, attendance, quiz, assignment, final_exam, total_score, letter_grade, result) VALUES 
-('S001', 1, 1, 1, 1, 90, 85, 88, 86, 86.75, 'A', 'PASS'),
-('S001', 2, 2, 1, 1, 85, 80, 82, 84, 83.00, 'B+', 'PASS');
+INSERT INTO scores (student_id, subject_id, teacher_id, year, semester, attendance, quiz, assignment, semester_score, final_exam, total_score, letter_grade, result) VALUES
+('S001', 1, 1, 1, 1, 90, 85, 88, 90, 86, 87.50, 'A', 'PASS'),
+('S001', 2, 2, 1, 1, 85, 80, 82, 80, 84, 82.50, 'B+', 'PASS');
 
 -- 8. SEMESTER_RESULTS
 INSERT INTO semester_results (student_id, year, semester, semester_avg, gpa, promotion_status) VALUES 
-('S001', 1, 1, 84.88, 3.50, 'IN_PROGRESS');
+('S001', 1, 1, 85.36, 3.79, 'PASSED');

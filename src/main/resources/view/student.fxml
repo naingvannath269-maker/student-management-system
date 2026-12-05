@@ -89,6 +89,7 @@
           <TableColumn fx:id="attColumn" text="Att" prefWidth="60"/>
           <TableColumn fx:id="quizColumn" text="Quiz" prefWidth="60"/>
           <TableColumn fx:id="asgnColumn" text="Asgn" prefWidth="60"/>
+          <TableColumn fx:id="semesterScoreColumn" text="Semester" prefWidth="75"/>
           <TableColumn fx:id="finalColumn" text="Final" prefWidth="60"/>
           <TableColumn fx:id="totalColumn" text="Total" prefWidth="70"/>
           <TableColumn fx:id="gradeColumn" text="Grd" prefWidth="60"/>

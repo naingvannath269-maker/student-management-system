@@ -63,7 +63,7 @@ public class LoginController {
                     break;
 
                 case "teacher":
-                    openDashboard("/view/teacher.fxml", "Teacher Dashboard");
+                    openTeacherDashboard(user);
                     break;
 
                 case "student":
@@ -96,6 +96,14 @@ public class LoginController {
 
         Parent root = loader.load();
         showScene(root, title);
+    }
+
+    private void openTeacherDashboard(User user) throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/teacher.fxml"));
+        Parent root = loader.load();
+        TeacherController controller = loader.getController();
+        controller.setTeacher(user);
+        showScene(root, "Teacher Dashboard");
     }
 
     /** Student screen: load the student's profile and hand it to StudentController. */

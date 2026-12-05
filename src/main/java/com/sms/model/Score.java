@@ -12,6 +12,7 @@ public class Score {
     private double attendance;
     private double quiz;
     private double assignment;
+    private double semesterScore;
     private double finalExam;
     private double totalScore;
     private String letterGrade;
@@ -127,6 +128,10 @@ public class Score {
     public void setAssignment(double assignment) {
         this.assignment = assignment;
     }
+
+    public double getSemesterScore() { return semesterScore; }
+
+    public void setSemesterScore(double semesterScore) { this.semesterScore = semesterScore; }
 
     public double getFinalExam() {
         return finalExam;

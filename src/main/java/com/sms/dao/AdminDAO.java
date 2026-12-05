@@ -109,6 +109,15 @@ public class AdminDAO {
         return rows;
     }
     public void assignSubject(int teacherId,int subjectId) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("INSERT INTO teacher_subjects(teacher_id,subject_id) VALUES(?,?) ON CONFLICT DO NOTHING")){p.setInt(1,teacherId);p.setInt(2,subjectId);p.executeUpdate();}}
+    public void updateSubjectAssignment(int oldTeacherId,int oldSubjectId,int newTeacherId,int newSubjectId) throws SQLException {
+        inTransaction(c->{
+            try(PreparedStatement p=c.prepareStatement("UPDATE teacher_subjects SET teacher_id=?,subject_id=? WHERE teacher_id=? AND subject_id=?")){
+                p.setInt(1,newTeacherId);p.setInt(2,newSubjectId);p.setInt(3,oldTeacherId);p.setInt(4,oldSubjectId);
+                if(p.executeUpdate()==0)throw new SQLException("The selected assignment no longer exists. Refresh and try again.");
+            }
+            return null;
+        });
+    }
     public void unassignSubject(int teacherId,int subjectId) throws SQLException {try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement("DELETE FROM teacher_subjects WHERE teacher_id=? AND subject_id=?")){p.setInt(1,teacherId);p.setInt(2,subjectId);p.executeUpdate();}}
 
     public List<SubjectRecord> getSubjects(Integer majorId,Integer year) throws SQLException {

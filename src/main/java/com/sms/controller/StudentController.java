@@ -55,6 +55,7 @@ public class StudentController {
     @FXML private TableColumn<Score, Double> attColumn;
     @FXML private TableColumn<Score, Double> quizColumn;
     @FXML private TableColumn<Score, Double> asgnColumn;
+    @FXML private TableColumn<Score, Double> semesterScoreColumn;
     @FXML private TableColumn<Score, Double> finalColumn;
     @FXML private TableColumn<Score, Double> totalColumn;
     @FXML private TableColumn<Score, String> gradeColumn;
@@ -75,11 +76,12 @@ public class StudentController {
         attColumn.setCellValueFactory(new PropertyValueFactory<>("attendance"));
         quizColumn.setCellValueFactory(new PropertyValueFactory<>("quiz"));
         asgnColumn.setCellValueFactory(new PropertyValueFactory<>("assignment"));
+        semesterScoreColumn.setCellValueFactory(new PropertyValueFactory<>("semesterScore"));
         finalColumn.setCellValueFactory(new PropertyValueFactory<>("finalExam"));
         totalColumn.setCellValueFactory(new PropertyValueFactory<>("totalScore"));
         gradeColumn.setCellValueFactory(new PropertyValueFactory<>("letterGrade"));
 
-        for (TableColumn<Score, Double> col : List.of(attColumn, quizColumn, asgnColumn, finalColumn, totalColumn)) {
+        for (TableColumn<Score, Double> col : List.of(attColumn, quizColumn, asgnColumn, semesterScoreColumn, finalColumn, totalColumn)) {
             formatNumber(col);
         }
         scoreTable.setPlaceholder(new Label("No scores have been entered for this term yet."));
