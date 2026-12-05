@@ -10,6 +10,7 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -246,17 +247,25 @@ public class AdminTeachersController {
 
     @FXML
     public void openAssignSubjectModal() {
-        if (cbModalAssignTeacher != null) {
-            cbModalAssignTeacher.getItems().clear();
-            for (Map<String, Object> t : adminDAO.getAllTeachers()) {
-                cbModalAssignTeacher.getItems().add(IdFormat.teacher((int) t.get("teacher_id")) + " - " + t.get("full_name"));
+        try {
+            if (cbModalAssignTeacher != null) {
+                cbModalAssignTeacher.getItems().clear();
+                for (Map<String, Object> t : adminDAO.getAllTeachers()) {
+                    cbModalAssignTeacher.getItems().add(IdFormat.teacher((int) t.get("teacher_id")) + " - " + t.get("full_name"));
+                }
             }
-        }
-        if (cbModalAssignSubject != null) {
-            cbModalAssignSubject.getItems().clear();
-            for (Map<String, Object> s : adminDAO.getAllSubjects()) {
-                cbModalAssignSubject.getItems().add(s.get("subject_id") + " - " + s.get("subject_name") + " (Y" + s.get("year") + " S" + s.get("semester") + ")");
+            if (cbModalAssignSubject != null) {
+                cbModalAssignSubject.getItems().clear();
+                for (Map<String, Object> s : adminDAO.getAllSubjects()) {
+                    cbModalAssignSubject.getItems().add(s.get("subject_id") + " - " + s.get("subject_name") + " (Y" + s.get("year") + " S" + s.get("semester") + ")");
+                }
             }
+        } catch (SQLException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR,
+                    "Could not load subjects. Run sql/migrate_subjects_to_multiple_majors.sql on an existing database.\n\n" + e.getMessage());
+            alert.setHeaderText("Database error");
+            alert.showAndWait();
+            return;
         }
         showModal(modalAssignSubject);
     }

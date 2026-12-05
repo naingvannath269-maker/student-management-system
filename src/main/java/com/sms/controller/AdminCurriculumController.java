@@ -9,6 +9,7 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +88,12 @@ public class AdminCurriculumController {
         cbSubFilterMajor.setItems(majors);
         populateMajorCheckboxes(List.of());
 
-        allSubjects = adminDAO.getAllSubjects();
+        try {
+            allSubjects = adminDAO.getAllSubjects();
+        } catch (SQLException e) {
+            allSubjects = FXCollections.observableArrayList();
+            showDatabaseError("Could not load subjects. If this is an existing database, run the subject-major migration.", e);
+        }
         filterCurriculum();
     }
 
@@ -201,13 +207,27 @@ public class AdminCurriculumController {
         int year = Integer.parseInt(cbModalSubYear.getValue());
         int sem = Integer.parseInt(cbModalSubSem.getValue());
 
-        if (isEditSubject && selectedSubject != null) {
-            adminDAO.updateSubject((int) selectedSubject.get("subject_id"), majorIds, txtModalSubName.getText().trim(), credits, year, sem);
-        } else {
-            adminDAO.insertSubject(majorIds, txtModalSubName.getText().trim(), credits, year, sem);
+        try {
+            boolean saved = isEditSubject && selectedSubject != null
+                    ? adminDAO.updateSubject((int) selectedSubject.get("subject_id"), majorIds, txtModalSubName.getText().trim(), credits, year, sem)
+                    : adminDAO.insertSubject(majorIds, txtModalSubName.getText().trim(), credits, year, sem);
+            if (!saved) {
+                showDatabaseError("The subject was not saved. Check that at least one major is selected and that the database is up to date.", null);
+                return;
+            }
+        } catch (SQLException e) {
+            showDatabaseError("Could not save the subject. Existing databases need sql/migrate_subjects_to_multiple_majors.sql.", e);
+            return;
         }
         loadMajorsAndSubjects();
         closeModals();
+    }
+
+    private void showDatabaseError(String message, SQLException cause) {
+        String detail = cause == null ? "" : "\n\n" + cause.getMessage();
+        Alert alert = new Alert(Alert.AlertType.ERROR, message + detail);
+        alert.setHeaderText("Database save failed");
+        alert.showAndWait();
     }
 
     private void populateMajorCheckboxes(List<Integer> selectedIds) {

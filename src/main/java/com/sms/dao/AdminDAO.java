@@ -376,7 +376,7 @@ public class AdminDAO {
                 return false;
                 }
                 }
-                public ObservableList<Map<String, Object>> getAllSubjects() {
+                public ObservableList<Map<String, Object>> getAllSubjects() throws SQLException {
                 ObservableList<Map<String, Object>> list = FXCollections.observableArrayList();
                 String sql = """
                 SELECT sub.subject_id, sub.subject_name, sub.credits, sub.year, sub.semester,
@@ -402,12 +402,10 @@ public class AdminDAO {
                 row.put("major_name", rs.getString("major_name"));
                 list.add(row);
                 }
-                } catch (Exception e) {
-                e.printStackTrace();
                 }
                 return list;
                 }
-                public boolean insertSubject(List<Integer> majorIds, String subjectName, int credits, int year, int semester) {
+                public boolean insertSubject(List<Integer> majorIds, String subjectName, int credits, int year, int semester) throws SQLException {
                 if (majorIds == null || majorIds.isEmpty()) return false;
                 String sql = "INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES (?, ?, ?, ?, ?) RETURNING subject_id";
                 try (Connection conn = DatabaseConnection.getConnection()) {
@@ -425,16 +423,13 @@ public class AdminDAO {
                     replaceSubjectMajors(conn, subjectId, majorIds);
                     conn.commit();
                     return true;
-                } catch (Exception e) {
-                    conn.rollback();
+                } catch (SQLException e) {
+                    try { conn.rollback(); } catch (SQLException ignored) { }
                     throw e;
                 }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    return false;
                 }
                 }
-                public boolean updateSubject(int subjectId, List<Integer> majorIds, String subjectName, int credits, int year, int semester) {
+                public boolean updateSubject(int subjectId, List<Integer> majorIds, String subjectName, int credits, int year, int semester) throws SQLException {
                 if (majorIds == null || majorIds.isEmpty()) return false;
                 String sql = "UPDATE subjects SET major_id = ?, subject_name = ?, credits = ?, year = ?, semester = ? WHERE subject_id = ?";
                 try (Connection conn = DatabaseConnection.getConnection()) {
@@ -453,13 +448,10 @@ public class AdminDAO {
                     if (updated > 0) replaceSubjectMajors(conn, subjectId, majorIds);
                     conn.commit();
                     return updated > 0;
-                } catch (Exception e) {
-                    conn.rollback();
+                } catch (SQLException e) {
+                    try { conn.rollback(); } catch (SQLException ignored) { }
                     throw e;
                 }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    return false;
                 }
                 }
 

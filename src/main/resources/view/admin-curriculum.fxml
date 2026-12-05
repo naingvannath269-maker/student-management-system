@@ -95,10 +95,19 @@
                     <VBox fx:id="majorCheckboxes" spacing="7.0"/>
                 </content>
             </ScrollPane>
-            <HBox spacing="8.0">
-                <ComboBox fx:id="cbModalSubCredits" promptText="Credits" HBox.hgrow="ALWAYS" styleClass="light-input"/>
-                <ComboBox fx:id="cbModalSubYear" promptText="Year" HBox.hgrow="ALWAYS" styleClass="light-input"/>
-                <ComboBox fx:id="cbModalSubSem" promptText="Semester" HBox.hgrow="ALWAYS" styleClass="light-input"/>
+            <HBox spacing="8.0" alignment="TOP_LEFT">
+                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                    <Label text="Credits" styleClass="field-caption"/>
+                    <ComboBox fx:id="cbModalSubCredits" promptText="Select credits" maxWidth="Infinity" styleClass="light-input"/>
+                </VBox>
+                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                    <Label text="Year" styleClass="field-caption"/>
+                    <ComboBox fx:id="cbModalSubYear" promptText="Select year" maxWidth="Infinity" styleClass="light-input"/>
+                </VBox>
+                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                    <Label text="Semester" styleClass="field-caption"/>
+                    <ComboBox fx:id="cbModalSubSem" promptText="Select semester" maxWidth="Infinity" styleClass="light-input"/>
+                </VBox>
             </HBox>
             <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
                 <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
