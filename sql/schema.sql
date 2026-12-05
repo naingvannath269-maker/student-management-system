@@ -25,8 +25,11 @@ CREATE TABLE teachers (
 );
 
 -- 4. STUDENTS
+CREATE SEQUENCE student_id_seq START WITH 1;
+
 CREATE TABLE students (
-    student_id VARCHAR(20) PRIMARY KEY,
+    student_id VARCHAR(20) PRIMARY KEY
+        DEFAULT ('S' || LPAD(nextval('student_id_seq')::text, 3, '0')),
     user_id INT UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
     major_id INT REFERENCES majors(major_id),
     full_name VARCHAR(100) NOT NULL,
@@ -66,6 +69,7 @@ CREATE TABLE scores (
     attendance FLOAT DEFAULT 0,
     quiz FLOAT DEFAULT 0,
     assignment FLOAT DEFAULT 0,
+    semester_score FLOAT DEFAULT 0,
     final_exam FLOAT DEFAULT 0,
     total_score FLOAT DEFAULT 0,
     letter_grade VARCHAR(5),
@@ -113,6 +117,14 @@ INSERT INTO students (student_id, user_id, major_id, full_name, date_of_birth, g
 ('S001', 4, 1, 'Sok Dara', '2005-05-12', 'Male', '098765432', 'dara@student.edu.kh', 1, 1),
 ('S002', 5, 2, 'Lim Leakhena', '2005-09-20', 'Female', '096112233', 'leakhena@student.edu.kh', 1, 1);
 
+-- Continue after any explicitly inserted sample IDs.
+SELECT setval(
+    'student_id_seq',
+    COALESCE((SELECT MAX(substring(student_id FROM 2)::BIGINT)
+              FROM students WHERE student_id ~ '^S[0-9]+$'), 0) + 1,
+    false
+);
+
 -- 5. SUBJECTS
 INSERT INTO subjects (major_id, subject_name, credits, year, semester) VALUES 
 (1, 'Java Programming', 4, 1, 1),      -- subject_id = 1
@@ -126,10 +138,10 @@ INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES
 (2, 3);
 
 -- 7. SCORES (Sample 4-part weighted grades for S001)
-INSERT INTO scores (student_id, subject_id, teacher_id, year, semester, attendance, quiz, assignment, final_exam, total_score, letter_grade, result) VALUES 
-('S001', 1, 1, 1, 1, 90, 85, 88, 86, 86.75, 'A', 'PASS'),
-('S001', 2, 2, 1, 1, 85, 80, 82, 84, 83.00, 'B+', 'PASS');
+INSERT INTO scores (student_id, subject_id, teacher_id, year, semester, attendance, quiz, assignment, semester_score, final_exam, total_score, letter_grade, result) VALUES
+('S001', 1, 1, 1, 1, 90, 85, 88, 90, 86, 87.50, 'A', 'PASS'),
+('S001', 2, 2, 1, 1, 85, 80, 82, 80, 84, 82.50, 'B+', 'PASS');
 
 -- 8. SEMESTER_RESULTS
 INSERT INTO semester_results (student_id, year, semester, semester_avg, gpa, promotion_status) VALUES 
-('S001', 1, 1, 84.88, 3.50, 'IN_PROGRESS');
+('S001', 1, 1, 85.36, 3.79, 'PASSED');

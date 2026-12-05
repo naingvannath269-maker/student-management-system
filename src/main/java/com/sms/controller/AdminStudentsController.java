@@ -139,7 +139,14 @@ public class AdminStudentsController {
     public void openAddStudentModal() {
         isEditMode = false;
         lblStudentModalTitle.setText("Add Student");
-        txtModalStuId.setText(adminDAO.getNextStudentId());
+        try {
+            txtModalStuId.setText(adminDAO.getNextStudentId());
+        } catch (IllegalStateException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
+            alert.setHeaderText("Could not create student ID");
+            alert.showAndWait();
+            return;
+        }
         txtModalStuId.setEditable(false);
         txtModalStuName.clear();
         txtModalStuPhone.clear();

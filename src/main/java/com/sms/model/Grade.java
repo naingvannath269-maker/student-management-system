@@ -51,15 +51,32 @@ public class Grade {
     public static String calculateLetterGrade(double totalScore) {
         if (totalScore >= 85) return "A";
         if (totalScore >= 80) return "B+";
-        if (totalScore >= 75) return "B";
-        if (totalScore >= 70) return "C+";
-        if (totalScore >= 65) return "C";
+        if (totalScore >= 70) return "B";
+        if (totalScore >= 60) return "C";
         if (totalScore >= 50) return "D";
         return "F";
     }
 
     public static String calculateResult(double totalScore) {
-        return totalScore >= 50 ? "Passed" : "Failed";
+        return totalScore >= 60 ? "PASS" : "FAIL";
+    }
+
+    public static double calculateWeightedTotal(double attendance, double quiz, double assignment,
+                                                double semesterScore, double finalExam) {
+        return attendance * 0.10 + quiz * 0.10 + assignment * 0.20
+                + semesterScore * 0.20 + finalExam * 0.40;
+    }
+
+    public static double gradePoint(String letterGrade) {
+        if (letterGrade == null) return 0.0;
+        return switch (letterGrade.trim().toUpperCase()) {
+            case "A" -> 4.0;
+            case "B+" -> 3.5;
+            case "B" -> 3.0;
+            case "C+", "C" -> 2.5;
+            case "D+", "D" -> 2.0;
+            default -> 0.0;
+        };
     }
 
     @Override

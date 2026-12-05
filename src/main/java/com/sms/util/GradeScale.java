@@ -15,10 +15,9 @@ public final class GradeScale {
             case "A":  return 4.0;
             case "B+": return 3.5;
             case "B":  return 3.0;
-            case "C+": return 2.5;
-            case "C":  return 2.0;
-            case "D":  return 1.5;
-            case "E":  return 1.0;
+            case "C+": case "C": return 2.5;
+            case "D+": case "D": return 2.0;
+            case "E": return 1.0;
             default:   return 0.0;   // F or unknown
         }
     }
@@ -51,11 +50,9 @@ public final class GradeScale {
             {"A",  "85% - 100%", "Excellent"},
             {"B+", "80% - 84%",  "Very Good"},
             {"B",  "70% - 79%",  "Good"},
-            {"C+", "65% - 69%",  "Fairly Good"},
-            {"C",  "50% - 64%",  "Fair"},
-            {"D",  "45% - 49%",  "Poor"},
-            {"E",  "40% - 44%",  "Very Poor"},
-            {"F",  "39% and below", "Failure"}
+            {"C",  "60% - 69%",  "Fair"},
+            {"D",  "50% - 59%",  "Poor"},
+            {"F",  "Below 50%", "Failure"}
         };
     }
 }

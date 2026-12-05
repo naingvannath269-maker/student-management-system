@@ -12,20 +12,17 @@ import java.util.Map;
 public class AdminDAO {
 
     public String getNextStudentId() {
-        String sql = "SELECT student_id FROM students " +
-                     "ORDER BY CAST(SUBSTRING(student_id FROM 2) AS INTEGER) DESC LIMIT 1";
+        String sql = "SELECT 'S' || LPAD(nextval('student_id_seq')::text, 3, '0') AS student_id";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
-                String lastId = rs.getString("student_id");
-                int num = Integer.parseInt(lastId.replaceAll("\\D+", ""));
-                return "S" + (num + 1);
+                return rs.getString("student_id");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new IllegalStateException("Could not generate a student ID.", e);
         }
-        return "S1001";
+        throw new IllegalStateException("Could not generate a student ID.");
     }
 
     public int getStudentCount()  { return getCount("SELECT COUNT(*) FROM students"); }

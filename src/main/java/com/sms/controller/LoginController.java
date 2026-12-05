@@ -63,7 +63,7 @@ public class LoginController {
                     break;
 
                 case "teacher":
-                	openTeacherDashboard(user);
+                    openTeacherDashboard(user);
                     break;
 
                 case "student":
@@ -91,14 +91,15 @@ public class LoginController {
             throws IOException {
 
         FXMLLoader loader = new FXMLLoader(
-            getClass().getResource(fxmlPath)
-        );
+                getClass().getResource(fxmlPath));
 
         Parent root = loader.load();
         showScene(root, title);
     }
 
-    /** Student screen: load the student's profile and hand it to StudentController. */
+    /**
+     * Student screen: load the student's profile and hand it to StudentController.
+     */
     private void openStudentDashboard(User user) throws IOException {
 
         Student student = studentDAO.findByUserId(user.getUserId());
@@ -109,34 +110,33 @@ public class LoginController {
         }
 
         FXMLLoader loader = new FXMLLoader(
-            getClass().getResource("/view/student.fxml")
-        );
+                getClass().getResource("/view/student.fxml"));
 
         Parent root = loader.load();
 
         StudentController controller = loader.getController();
-        controller.setStudent(student);   // fills name, ID and the score table
+        controller.setStudent(student); // fills name, ID and the score table
 
         showScene(root, "Student Dashboard");
     }
-    
-    //teacher dashboard
+
+    // teacher dashboard
     private void openTeacherDashboard(User user) {
-    	 try {
-    	        FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/teacher.fxml"));
-    	        Parent root = loader.load();
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/teacher.fxml"));
+            Parent root = loader.load();
 
-    	        TeacherController tc = loader.getController();
-    	        tc.initTeacher(user.getUserId());
+            TeacherController tc = loader.getController();
+            tc.initTeacher(user.getUserId());
 
-    	        Stage stage = (Stage) txtUsername.getScene().getWindow();
-    	        stage.setScene(new Scene(root, 1120, 680));
-    	        stage.setTitle("Teacher Dashboard");
-    	        stage.centerOnScreen();
-    	    } catch (Exception e) {
-    	        lblMessage.setText("Failed to load Teacher Dashboard: " + e.getMessage());
-    	        e.printStackTrace();
-    	    }
+            Stage stage = (Stage) txtUsername.getScene().getWindow();
+            stage.setScene(new Scene(root, 1120, 680));
+            stage.setTitle("Teacher Dashboard");
+            stage.centerOnScreen();
+        } catch (Exception e) {
+            lblMessage.setText("Failed to load Teacher Dashboard: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     private void showScene(Parent root, String title) {
