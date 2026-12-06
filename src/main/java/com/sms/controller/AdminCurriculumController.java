@@ -44,7 +44,18 @@ public class AdminCurriculumController {
         if (cbModalSubYear != null) cbModalSubYear.setItems(FXCollections.observableArrayList("1", "2", "3", "4"));
         if (cbModalSubSem != null) cbModalSubSem.setItems(FXCollections.observableArrayList("1", "2"));
 
-        colCurId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_id"))));
+        colCurId.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setText(null);
+                } else {
+                    setText(String.valueOf(getIndex() + 1));
+                }
+            }
+        });
+
         colCurName.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("subject_name"))));
         colCurMajors.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("major_name"))));
         colCurCred.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("credits"))));
@@ -53,12 +64,20 @@ public class AdminCurriculumController {
 
         colCurAction.setCellFactory(col -> new TableCell<>() {
             private final Button btnEdit = new Button("Edit");
-            private final HBox box = new HBox(6, btnEdit);
+            private final Button btnDel  = new Button("Delete");
+            private final HBox box = new HBox(6, btnEdit, btnDel);
             {
                 btnEdit.getStyleClass().add("table-action-btn");
+                btnDel.getStyleClass().add("table-danger-btn");
+
                 btnEdit.setOnAction(e -> {
                     selectedSubject = getTableView().getItems().get(getIndex());
                     openEditSubjectModal();
+                });
+                
+                btnDel.setOnAction(e -> {
+                    selectedSubject = getTableView().getItems().get(getIndex());
+                    openDeleteSubjectModal();
                 });
             }
             @Override
@@ -266,8 +285,32 @@ public class AdminCurriculumController {
         closeModals();
     }
 
+    public void openDeleteSubjectModal() {
+        if (selectedSubject == null) return;
+        String subjectName = String.valueOf(selectedSubject.get("subject_name"));
+        if (lblCurDeleteTitle != null) lblCurDeleteTitle.setText("Delete Subject");
+        if (lblCurDeleteMsg != null) {
+            lblCurDeleteMsg.setText("Are you sure you want to delete \"" + subjectName + "\"? This action cannot be undone.");
+        }
+        showModal(modalCurriculumDelete);
+    }
+
     @FXML
     private void confirmDeleteCurriculum() {
+        if (selectedSubject != null) {
+            int subjectId = (int) selectedSubject.get("subject_id");
+            boolean deleted = adminDAO.deleteSubject(subjectId);
+            if (!deleted) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Cannot Delete Subject");
+                alert.setHeaderText("Subject is currently in use");
+                alert.setContentText("This subject cannot be deleted because it has existing student scores or teacher assignments.");
+                alert.showAndWait();
+            } else {
+                selectedSubject = null;
+                loadMajorsAndSubjects();
+            }
+        }
         closeModals();
     }
 }

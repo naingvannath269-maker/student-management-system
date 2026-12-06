@@ -62,6 +62,10 @@ public class TeacherController {
     @FXML private Label lblProfAvatar, lblProfCardName, lblProfTeacherId, lblProfUserId, lblProfileStatus;
     @FXML private TextField txtProfName, txtProfEmail, txtProfPhone;
 
+    @FXML private PasswordField txtCurrentPass, txtNewPass, txtConfirmPass;
+    @FXML private Label lblPassStatus;
+
+    
     private Teacher currentTeacher;
     private TeacherSubject activeSubject;
     private final ObservableList<TeacherSubject> subjectList = FXCollections.observableArrayList();
@@ -569,4 +573,73 @@ public class TeacherController {
             resultText.set(total >= 50.0 ? "Pass" : "Fail");
         }
     }
+    
+    @FXML
+    private void handleChangePassword() {
+        if (currentTeacher == null) return;
+
+        String current = txtCurrentPass.getText();
+        String next = txtNewPass.getText();
+        String confirm = txtConfirmPass.getText();
+
+        if (current.isEmpty() || next.isEmpty() || confirm.isEmpty()) {
+            showPassMessage("Please fill in all password fields.", true);
+            return;
+        }
+        if (next.length() < 6) {
+            showPassMessage("New password must be at least 6 characters.", true);
+            return;
+        }
+        if (!next.equals(confirm)) {
+            showPassMessage("New passwords do not match.", true);
+            return;
+        }
+
+        try {
+            TeacherDAO dao = new TeacherDAO();
+            boolean updated = dao.changePassword(currentTeacher.getUserId(), current, next);
+            if (updated) {
+                txtCurrentPass.clear();
+                txtNewPass.clear();
+                txtConfirmPass.clear();
+                showPassMessage("Password updated successfully.", false);
+            } else {
+                showPassMessage("Current password is incorrect.", true);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            showPassMessage("Database error while updating password.", true);
+        }
+    }
+
+    private void showPassMessage(String msg, boolean isError) {
+        lblPassStatus.setText(msg);
+        lblPassStatus.setStyle(isError ? "-fx-text-fill: #dc2626;" : "-fx-text-fill: #16a34a;");
+    }
+
+    
+    @FXML private StackPane modalOverlay;
+
+    @FXML
+    public void openChangePasswordModal() {
+        if (txtCurrentPass != null) txtCurrentPass.clear();
+        if (txtNewPass != null) txtNewPass.clear();
+        if (txtConfirmPass != null) txtConfirmPass.clear();
+        if (lblPassStatus != null) lblPassStatus.setText("");
+
+        if (modalOverlay != null) {
+            modalOverlay.setVisible(true);
+            modalOverlay.setManaged(true);
+            modalOverlay.toFront();
+        }
+    }
+
+    @FXML
+    public void closeChangePasswordModal() {
+        if (modalOverlay != null) {
+            modalOverlay.setVisible(false);
+            modalOverlay.setManaged(false);
+        }
+    }
+
 }

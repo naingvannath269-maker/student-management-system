@@ -46,7 +46,7 @@
                     <TableColumn fx:id="colTchPhone" prefWidth="120" minWidth="110" text="PHONE"/>
                     <TableColumn fx:id="colTchEmail" prefWidth="170" minWidth="150" text="EMAIL"/>
                     <TableColumn fx:id="colTchClass" prefWidth="80" minWidth="75" text="CLASSES"/>
-                    <TableColumn fx:id="colTchAction" prefWidth="145" minWidth="135" text="ACTIONS"/>
+                    <TableColumn fx:id="colTchAction" prefWidth="215" minWidth="205" text="ACTIONS"/>
                 </columns>
                 <placeholder>
                     <Label text="No teachers registered yet" styleClass="table-empty-text"/>
@@ -158,20 +158,20 @@
 
         <!-- Modal 4: Confirm Remove Assignment -->
         <VBox fx:id="modalTeacherDeleteConfirm" visible="false" managed="false" maxWidth="390.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
-            <HBox alignment="CENTER_LEFT">
-                <VBox spacing="2.0">
-                    <Label fx:id="lblTchDeleteTitle" text="Remove Assignment?" styleClass="section-title"/>
-                    <Label text="The teacher will no longer be linked to this subject." styleClass="page-subtitle"/>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
-            </HBox>
-            <Label fx:id="lblTchDeleteMsg" text="Are you sure you want to unassign this subject?" wrapText="true" styleClass="muted-small"/>
-            <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
-                <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
-                <Button text="Remove" onAction="#confirmDeleteTeacherOrAssign" styleClass="danger-btn"/>
-            </HBox>
+    <HBox alignment="CENTER_LEFT">
+        <VBox spacing="2.0">
+            <Label fx:id="lblTchDeleteTitle" text="Remove Assignment" styleClass="section-title"/>
+            <Label fx:id="lblTchDeleteSubTitle" text="The teacher will no longer be linked to this subject." styleClass="page-subtitle"/>
         </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
+    </HBox>
+    <Label fx:id="lblTchDeleteMsg" text="Are you sure?" wrapText="true" styleClass="muted-small"/>
+    <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
+        <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
+        <Button fx:id="btnConfirmTchDelete" text="Remove" onAction="#confirmDeleteTeacherOrAssign" styleClass="danger-btn"/>
+    </HBox>
+</VBox>
 
     </StackPane>
 </StackPane>

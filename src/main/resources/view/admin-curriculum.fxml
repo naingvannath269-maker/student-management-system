@@ -64,7 +64,7 @@
                         <TableColumn fx:id="colCurCred" prefWidth="80" minWidth="75" text="CREDITS"/>
                         <TableColumn fx:id="colCurYear" prefWidth="75" minWidth="65" text="YEAR"/>
                         <TableColumn fx:id="colCurSem" prefWidth="75" minWidth="65" text="SEM"/>
-                        <TableColumn fx:id="colCurAction" prefWidth="110" minWidth="100" text="ACTIONS"/>
+                        <TableColumn fx:id="colCurAction" prefWidth="155" minWidth="145" text="ACTIONS"/>
                     </columns>
                     <placeholder>
                         <Label text="No subjects match your filters" styleClass="table-empty-text"/>
@@ -132,5 +132,25 @@
                 <Button text="Save Major" onAction="#saveMajor" styleClass="primary-btn"/>
             </HBox>
         </VBox>
+        
+        <!-- Modal 3: Confirm Delete Subject -->
+<VBox fx:id="modalCurriculumDelete" visible="false" managed="false" maxWidth="390.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+    <HBox alignment="CENTER_LEFT">
+        <VBox spacing="2.0">
+            <Label fx:id="lblCurDeleteTitle" text="Delete Subject" styleClass="section-title"/>
+            <Label text="This will permanently remove the subject from the curriculum." styleClass="page-subtitle"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="✕" onAction="#closeModals" styleClass="modal-close-btn"/>
+    </HBox>
+    <Label fx:id="lblCurDeleteMsg" text="Are you sure?" wrapText="true" styleClass="muted-small"/>
+    <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
+        <Button text="Cancel" onAction="#closeModals" styleClass="secondary-btn"/>
+        <Button text="Delete" onAction="#confirmDeleteCurriculum" styleClass="danger-btn"/>
+    </HBox>
+</VBox>
+
+
     </StackPane>
 </StackPane>

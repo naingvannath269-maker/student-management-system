@@ -1,5 +1,6 @@
 package com.sms.dao;
 import java.sql.Connection;
+import org.mindrot.jbcrypt.BCrypt;
 import com.sms.model.TeacherSubject;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -238,6 +239,38 @@ public class TeacherDAO {
 			}
 		}
 		return list;
+	}
+
+	
+	public boolean changePassword(int userId, String currentPassword, String newPassword) throws SQLException {
+	    String checkSql = "SELECT password_hash FROM users WHERE user_id = ?";
+	    String updateSql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
+
+	    try (Connection conn = DatabaseConnection.getConnection()) {
+	        // 1. Verify current password (handles both BCrypt and legacy plain-text)
+	        try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+	            ps.setInt(1, userId);
+	            try (ResultSet rs = ps.executeQuery()) {
+	                if (!rs.next()) return false;
+	                String storedPassword = rs.getString("password_hash");
+	                boolean matches = storedPassword != null &&
+	                        (storedPassword.startsWith("$2")
+	                                ? BCrypt.checkpw(currentPassword, storedPassword)
+	                                : storedPassword.equals(currentPassword));
+	                if (!matches) {
+	                    return false;
+	                }
+	            }
+	        }
+
+	        // 2. Hash the new password with BCrypt and update PostgreSQL
+	        String newHashed = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+	        try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+	            ps.setString(1, newHashed);
+	            ps.setInt(2, userId);
+	            return ps.executeUpdate() > 0;
+	        }
+	    }
 	}
 
 }

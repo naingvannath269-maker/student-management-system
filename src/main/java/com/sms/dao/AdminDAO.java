@@ -656,4 +656,111 @@ public class AdminDAO {
                     }
                 }
 
+                public boolean deleteTeacher(int teacherId) {
+                    String getUserSql = "SELECT user_id FROM teachers WHERE teacher_id = ?";
+                    String delAssignSql = "DELETE FROM teacher_subjects WHERE teacher_id = ?";
+                    String delTeacherSql = "DELETE FROM teachers WHERE teacher_id = ?";
+                    String delUserSql = "DELETE FROM users WHERE user_id = ?";
+
+                    try (Connection conn = DatabaseConnection.getConnection()) {
+                        conn.setAutoCommit(false);
+                        try {
+                            Integer userId = null;
+                            try (PreparedStatement ps = conn.prepareStatement(getUserSql)) {
+                                ps.setInt(1, teacherId);
+                                try (ResultSet rs = ps.executeQuery()) {
+                                    if (rs.next()) {
+                                        userId = rs.getInt("user_id");
+                                    }
+                                }
+                            }
+
+                            // 1. Delete teacher's subject assignments
+                            try (PreparedStatement ps = conn.prepareStatement(delAssignSql)) {
+                                ps.setInt(1, teacherId);
+                                ps.executeUpdate();
+                            }
+
+                            // 2. Delete teacher record
+                            try (PreparedStatement ps = conn.prepareStatement(delTeacherSql)) {
+                                ps.setInt(1, teacherId);
+                                ps.executeUpdate();
+                            }
+
+                            // 3. Delete user login account
+                            if (userId != null && userId > 0) {
+                                try (PreparedStatement ps = conn.prepareStatement(delUserSql)) {
+                                    ps.setInt(1, userId);
+                                    ps.executeUpdate();
+                                }
+                            }
+
+                            conn.commit();
+                            return true;
+                        } catch (SQLException e) {
+                            conn.rollback();
+                            e.printStackTrace();
+                            return false;
+                        }
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                        return false;
+                    }
+                }
+
+                public boolean deleteSubject(int subjectId) {
+                    // Check if any teacher is assigned or any score exists for this subject
+                    String checkAssignSql = "SELECT COUNT(*) FROM teacher_subjects WHERE subject_id = ?";
+                    String checkScoresSql = "SELECT COUNT(*) FROM scores WHERE subject_id = ?";
+                    String delSubjectMajorsSql = "DELETE FROM subject_majors WHERE subject_id = ?";
+                    String delSubjectSql = "DELETE FROM subjects WHERE subject_id = ?";
+
+                    try (Connection conn = DatabaseConnection.getConnection()) {
+                        // 1. Block if assigned to a teacher
+                        try (PreparedStatement ps = conn.prepareStatement(checkAssignSql)) {
+                            ps.setInt(1, subjectId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next() && rs.getInt(1) > 0) {
+                                    return false;
+                                }
+                            }
+                        }
+
+                        // 2. Block if student scores exist
+                        try (PreparedStatement ps = conn.prepareStatement(checkScoresSql)) {
+                            ps.setInt(1, subjectId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next() && rs.getInt(1) > 0) {
+                                    return false;
+                                }
+                            }
+                        }
+
+                        // 3. Safe to delete
+                        conn.setAutoCommit(false);
+                        try {
+                            try (PreparedStatement ps = conn.prepareStatement(delSubjectMajorsSql)) {
+                                ps.setInt(1, subjectId);
+                                ps.executeUpdate();
+                            }
+                            try (PreparedStatement ps = conn.prepareStatement(delSubjectSql)) {
+                                ps.setInt(1, subjectId);
+                                ps.executeUpdate();
+                            }
+                            conn.commit();
+                            return true;
+                        } catch (SQLException e) {
+                            conn.rollback();
+                            e.printStackTrace();
+                            return false;
+                        }
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                        return false;
+                    }
+                }
+
+
+
+
                 }
