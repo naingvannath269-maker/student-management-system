@@ -339,17 +339,21 @@ public class StudentController {
     	private static String nullToDash(Object value) {
     	return value == null ? "-" : value.toString();
     	}
-    	private static StringConverter labelConverter(String prefix) {
-    	return new StringConverter() {
-    	public String toString(Integer n) { return n == null ? "" : prefix + n; }
-    	@Override public Integer fromString(String s) { return Integer.parseInt(s.replace(prefix, "").trim()); }
-		@Override
-		public String toString(Object object) {
-			// TODO Auto-generated method stub
-			return null;
-		}
-    	};
+    	private static StringConverter<Integer> labelConverter(String prefix) {
+    	    return new StringConverter<Integer>() {
+    	        @Override
+    	        public String toString(Integer n) {
+    	            return n == null ? "" : prefix + n;
+    	        }
+
+    	        @Override
+    	        public Integer fromString(String s) {
+    	            if (s == null || s.isBlank()) return null;
+    	            return Integer.parseInt(s.replace(prefix, "").trim());
+    	        }
+    	    };
     	}
+
     	/** Show 85 instead of 85.0, and 84.5 as 84.5. */
     	private static void formatNumber(TableColumn<Score, Double> column) {
     	column.setCellFactory(col -> new TableCell<Score, Double>() {
