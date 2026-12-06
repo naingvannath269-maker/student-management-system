@@ -19,7 +19,7 @@
 .info-bar { -fx-background-color: white; -fx-padding: 10 16; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10; }
 .info-text { -fx-text-fill: #334155; -fx-font-weight: bold; }
 .field-label { -fx-text-fill: #475569; -fx-font-weight: bold; }
-.section-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #475569; }
+.section-title { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f2a4a; }
 
 /* stat cards */
 .stat-card { -fx-background-color: white; -fx-padding: 16; -fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: #e2e8f0; -fx-border-width: 1 1 1 1; }
@@ -48,3 +48,115 @@
 
 .pdf-top-button { -fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 18; -fx-background-radius: 8; -fx-cursor: hand; }
 .pdf-top-button:hover { -fx-background-color: #1d4ed8; }
+
+/* ===== Profile Screen & Change Password Modal (Matches Teacher UI) ===== */
+.profile-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 14px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 10, 0, 0, 2);
+}
+
+.avatar-circle {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 50%;
+}
+
+.card-name {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.page-subtitle, .muted-small {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #64748b;
+}
+
+.field-caption {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #475569;
+}
+
+.field-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.logged-pill {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 20px;
+    -fx-background-radius: 20px;
+    -fx-padding: 6px 14px;
+}
+
+.pill-muted { -fx-text-fill: #64748b; -fx-font-size: 12px; }
+.pill-bold  { -fx-text-fill: #0f172a; -fx-font-size: 12px; -fx-font-weight: bold; }
+
+.light-input {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px 12px;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0f172a;
+}
+
+.primary-btn {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-padding: 8px 16px;
+    -fx-background-radius: 8px;
+    -fx-cursor: hand;
+}
+.primary-btn:hover { -fx-background-color: #1d4ed8; }
+
+.secondary-btn {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-text-fill: #334155;
+    -fx-font-weight: bold;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+.secondary-btn:hover { -fx-background-color: #f8fafc; }
+
+.modal-backdrop {
+    -fx-background-color: rgba(15, 23, 42, 0.45);
+    -fx-alignment: center;
+}
+
+.modal-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 14px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 14px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.18), 24, 0.15, 0, 8);
+}
+
+.modal-close-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #64748b;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.modal-close-btn:hover {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #0f172a;
+}
+
+.modal-footer {
+    -fx-padding: 8px 0 0 0;
+}

@@ -113,6 +113,8 @@
                     </TableView>
                 </VBox>
             </VBox>
+            
+            
 
             <!-- ============================================================ -->
             <!-- SCREEN 2: ENTER GRADES (INLINE EDITABLE TABLE)               -->
@@ -252,6 +254,7 @@
 
                         <HBox alignment="CENTER_RIGHT" spacing="10.0">
                             <padding><Insets top="8.0"/></padding>
+                            <Button text="Change password" onAction="#openChangePasswordModal" styleClass="secondary-btn"/>
                             <Label fx:id="lblProfileStatus" styleClass="pill-bold"/>
                             <Region HBox.hgrow="ALWAYS"/>
                             <Button text="Reset" onAction="#handleResetProfile" styleClass="secondary-btn"/>
@@ -260,6 +263,41 @@
                     </VBox>
                 </HBox>
             </VBox>
+
+            <!-- POPUP MODAL OVERLAY (Inside the main StackPane!) -->
+            <StackPane fx:id="modalOverlay" visible="false" managed="false" styleClass="modal-backdrop">
+                <VBox fx:id="modalChangePassword" maxWidth="400.0" maxHeight="-Infinity" spacing="12.0" styleClass="modal-card">
+                    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+                    <HBox alignment="CENTER_LEFT">
+                        <VBox spacing="2.0">
+                            <Label text="Change Password" styleClass="section-title"/>
+                            <Label text="Enter your current password to set a new one." styleClass="page-subtitle"/>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="✕" onAction="#closeChangePasswordModal" styleClass="modal-close-btn"/>
+                    </HBox>
+
+                    <VBox spacing="5.0">
+                        <Label text="Current password" styleClass="field-caption"/>
+                        <PasswordField fx:id="txtCurrentPass" promptText="••••••••" styleClass="light-input"/>
+                    </VBox>
+                    <VBox spacing="5.0">
+                        <Label text="New password" styleClass="field-caption"/>
+                        <PasswordField fx:id="txtNewPass" promptText="At least 6 characters" styleClass="light-input"/>
+                    </VBox>
+                    <VBox spacing="5.0">
+                        <Label text="Confirm new password" styleClass="field-caption"/>
+                        <PasswordField fx:id="txtConfirmPass" promptText="Repeat new password" styleClass="light-input"/>
+                    </VBox>
+
+                    <Label fx:id="lblPassStatus" text="" wrapText="true"/>
+
+                    <HBox spacing="10.0" alignment="CENTER_RIGHT" styleClass="modal-footer">
+                        <Button text="Cancel" onAction="#closeChangePasswordModal" styleClass="secondary-btn"/>
+                        <Button text="Update password" onAction="#handleChangePassword" styleClass="primary-btn"/>
+                    </HBox>
+                </VBox>
+            </StackPane>
 
         </StackPane>
     </center>

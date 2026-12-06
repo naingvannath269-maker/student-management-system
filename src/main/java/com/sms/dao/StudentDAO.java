@@ -1,5 +1,5 @@
 package com.sms.dao;
-
+import org.mindrot.jbcrypt.BCrypt;
 import com.sms.config.DatabaseConnection;
 import com.sms.model.Student;
 
@@ -184,5 +184,39 @@ public class StudentDAO {
                 rs.getString("email"),
                 rs.getInt("current_year"),
                 rs.getInt("current_semester"));
+    }
+    
+    public static boolean changePassword(String studentId, String currentPassword, String newPassword) throws SQLException {
+        String checkSql = """
+            SELECT u.user_id, u.password_hash
+            FROM users u
+            JOIN students s ON s.user_id = u.user_id
+            WHERE s.student_id = ?
+        """;
+        String updateSql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            int userId = -1;
+            try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+                ps.setString(1, studentId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) return false;
+                    userId = rs.getInt("user_id");
+                    String storedPassword = rs.getString("password_hash");
+                    boolean matches = storedPassword != null &&
+                            (storedPassword.startsWith("$2")
+                                    ? BCrypt.checkpw(currentPassword, storedPassword)
+                                    : storedPassword.equals(currentPassword));
+                    if (!matches) return false;
+                }
+            }
+
+            String newHashed = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+            try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+                ps.setString(1, newHashed);
+                ps.setInt(2, userId);
+                return ps.executeUpdate() > 0;
+            }
+        }
     }
 }

@@ -6,6 +6,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -37,6 +38,12 @@ public class AdminTeachersController {
     @FXML private ComboBox<String> cbModalAssignTeacher, cbModalAssignSubject;
     @FXML private ComboBox<String> cbAssignFilterTch, cbAssignFilterMajor, cbAssignFilterYear;
 
+    @FXML private Label lblTchDeleteSubTitle; // The subtitle under "Delete Teacher"
+    @FXML private Button btnConfirmTchDelete; // The red "Remove" / "Delete" button
+
+    private boolean isDeletingTeacher = false;
+
+    
     private ObservableList<Map<String, Object>> allAssignments = FXCollections.observableArrayList();
     private Map<String, Object> selectedTeacher;
     private Map<String, Object> selectedAssignment;
@@ -62,15 +69,19 @@ public class AdminTeachersController {
         colTchEmail.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("email"))));
         colTchClass.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().get("class_count"))));
 
-        colTchAction.setPrefWidth(135);
+        colTchAction.setPrefWidth(215);
         colTchAction.setCellFactory(col -> new TableCell<>() {
             private final Button btnEdit = new Button("Edit");
             private final Button btnKey  = new Button("Reset");
-            private final HBox box = new HBox(6, btnEdit, btnKey);
+            private final Button btnDel = new Button("Delete");
+            private final HBox box = new HBox(6, btnEdit, btnKey,btnDel);
+//            actions.setAlignment(Pos.CENTER);
 
             {
+            	box.setAlignment(Pos.CENTER);
                 btnEdit.getStyleClass().add("table-action-btn");
                 btnKey.getStyleClass().add("table-action-btn");
+                btnDel.getStyleClass().add("table-danger-btn");
 
                 btnEdit.setOnAction(e -> {
                     selectedTeacher = getTableView().getItems().get(getIndex());
@@ -80,6 +91,11 @@ public class AdminTeachersController {
                     selectedTeacher = getTableView().getItems().get(getIndex());
                     openResetTeacherPasswordModal(selectedTeacher);
                 });
+                
+                btnDel.setOnAction(e ->{
+                	selectedTeacher = getTableView().getItems().get(getIndex());
+                	openDeleteTeacherModal(selectedTeacher);
+                });
             }
 
             @Override
@@ -87,6 +103,8 @@ public class AdminTeachersController {
                 super.updateItem(item, empty);
                 setGraphic(empty ? null : box);
             }
+
+			
         });
     }
 
@@ -271,8 +289,26 @@ public class AdminTeachersController {
     }
 
     public void openRemoveAssignmentModal() {
+        isDeletingTeacher = false;
         if (lblTchDeleteTitle != null) lblTchDeleteTitle.setText("Remove Assignment?");
+        if (lblTchDeleteSubTitle != null) lblTchDeleteSubTitle.setText("The teacher will no longer be linked to this subject.");
         if (lblTchDeleteMsg != null) lblTchDeleteMsg.setText("Are you sure you want to unassign this subject from the teacher?");
+        if (btnConfirmTchDelete != null) btnConfirmTchDelete.setText("Remove");
+        showModal(modalTeacherDeleteConfirm);
+    }
+
+    private void openDeleteTeacherModal(Map<String, Object> teacher) {
+        isDeletingTeacher = true;
+        String fullName = String.valueOf(teacher.get("full_name"));
+        String formattedId = IdFormat.teacher((int) teacher.get("teacher_id"));
+
+        if (lblTchDeleteTitle != null) lblTchDeleteTitle.setText("Delete Teacher");
+        if (lblTchDeleteSubTitle != null) lblTchDeleteSubTitle.setText("This will permanently remove the teacher account.");
+        if (lblTchDeleteMsg != null) {
+            lblTchDeleteMsg.setText("Are you sure you want to delete " + fullName + " (" + formattedId + ")? This action cannot be undone.");
+        }
+        if (btnConfirmTchDelete != null) btnConfirmTchDelete.setText("Delete");
+
         showModal(modalTeacherDeleteConfirm);
     }
 
@@ -291,36 +327,52 @@ public class AdminTeachersController {
 
     @FXML
     private void saveTeacherPassword() {
-    	
-    	
-    	if (selectedTeacher != null && txtTchNewPass.getText().equals(txtTchConfirmPass.getText())) {
-    		int userId = (int) selectedTeacher.get("user_id");
-    		adminDAO.resetUserPassword(userId, txtTchNewPass.getText());
-    		closeModals();
-    		}
-    		}
-			@FXML
-			private void saveAssignSubject() {
-			    String tSel = cbModalAssignTeacher.getValue();
-			    String sSel = cbModalAssignSubject.getValue();
-			    if (tSel != null && sSel != null) {
-			        int teacherId = IdFormat.parseTeacher(tSel.split(" - ")[0]);
-			        int subjectId = Integer.parseInt(sSel.split(" - ")[0]);
-			        adminDAO.assignSubjectToTeacher(teacherId, subjectId);
-			        loadAssignmentsData();
-			        loadTeachersData();
-			        closeModals();
-			    }
-			}
+        if (selectedTeacher != null && txtTchNewPass.getText().equals(txtTchConfirmPass.getText())) {
+            int userId = (int) selectedTeacher.get("user_id");
+            adminDAO.resetUserPassword(userId, txtTchNewPass.getText());
+            closeModals();
+        }
+    }
+
+    @FXML
+    private void saveAssignSubject() {
+        String tSel = cbModalAssignTeacher.getValue();
+        String sSel = cbModalAssignSubject.getValue();
+        if (tSel != null && sSel != null) {
+            int teacherId = IdFormat.parseTeacher(tSel.split(" - ")[0]);
+            int subjectId = Integer.parseInt(sSel.split(" - ")[0]);
+            adminDAO.assignSubjectToTeacher(teacherId, subjectId);
+            loadAssignmentsData();
+            loadTeachersData();
+            closeModals();
+        }
+    }
+
     @FXML
     private void confirmDeleteTeacherOrAssign() {
-        if (selectedAssignment != null) {
+        if (isDeletingTeacher && selectedTeacher != null) {
+            int teacherId = (int) selectedTeacher.get("teacher_id");
+            boolean deleted = adminDAO.deleteTeacher(teacherId);
+            if (!deleted) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Cannot Delete Teacher");
+                alert.setHeaderText("Teacher has existing records");
+                alert.setContentText("This teacher cannot be deleted because they are linked to existing student scores.");
+                alert.showAndWait();
+            } else {
+                selectedTeacher = null;
+                loadTeachersData();
+                loadAssignmentsData();
+            }
+        } else if (!isDeletingTeacher && selectedAssignment != null) {
             int teacherId = (int) selectedAssignment.get("teacher_id");
             int subjectId = (int) selectedAssignment.get("subject_id");
             adminDAO.removeTeacherAssignment(teacherId, subjectId);
+            selectedAssignment = null;
             loadAssignmentsData();
             loadTeachersData();
         }
         closeModals();
     }
+
 }
